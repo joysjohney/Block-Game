@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // User profile documents
+    // Public read for social/leaderboard displays
+    // Authenticated users can only update safe client fields (displayName, avatarEmoji, photoURL, updatedAt)
+    // Game stats (totalScore, highestScore, totalGamesPlayed, etc.) can strictly be written only by Admin SDK (Cloud Functions)
+    match /users/{userId} {
+      allow read: if true;
+      
+      allow create: if request.auth != null && request.auth.uid == userId
+        && (!request.resource.data.keys().hasAny(['totalScore', 'highestScore', 'totalGamesPlayed', 'totalLinesCleared', 'totalPiecesPlaced']));
+        
+      allow update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'avatarEmoji', 'photoURL', 'updatedAt']);
+        
+      allow delete: if false; // Profiles are permanent career records
+    }
+
+    // Leaderboards: Read-only for all web/mobile clients
+    // Direct client writes are completely blocked; all leaderboard records are computed
+    // and verified by Cloud Functions with Admin privileges
+    match /leaderboards/{category} {
+      allow read: if true;
+      allow write: if false;
+
+      match /entries/{entryId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // Historical raw score log (audit trails)
+    // Only readable by score owner, writable strictly via Cloud Functions
+    match /scores/{scoreId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Default deny for any unspecified collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

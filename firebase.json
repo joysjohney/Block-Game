@@ -1,0 +1,65 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log"
+      ]
+    }
+  ],
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "firestore.indexes.json",
+      "functions/**",
+      "test/**",
+      ".git/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/api/submitScore",
+        "function": { "functionId": "submitScore" }
+      },
+      {
+        "source": "/api/getGlobalLeaderboard",
+        "function": { "functionId": "getGlobalLeaderboard" }
+      },
+      {
+        "source": "/api/migrateGuestData",
+        "function": { "functionId": "migrateGuestData" }
+      },
+      {
+        "source": "/api/updateProfile",
+        "function": { "functionId": "updateProfile" }
+      }
+    ]
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "functions": {
+      "port": 5001
+    },
+    "firestore": {
+      "port": 8085
+    },
+    "hosting": {
+      "port": 5000
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  }
+}

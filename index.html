@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-style="glossy" data-colorblind="default">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Block Puzzle Blast — Premium Arcade Falling Block Puzzle</title>
+  <meta name="description" content="A world-class, premium falling-block arcade puzzle game featuring multiple modes, 7 standard tetrominoes, SRS wall kicks, T-Spins, custom themes, and synthesized Web Audio.">
+  <meta name="theme-color" content="#11182B">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+
+  <!-- Main Game Container -->
+  <div id="app-container">
+    
+    <!-- Canvas for Particle Bursts, Explosions & Confetti -->
+    <canvas id="fx-canvas"></canvas>
+
+    <!-- Achievement Toast Notification -->
+    <div id="toast-achievement" class="toast-achievement" style="display: none;">
+      <span class="toast-icon">🏆</span>
+      <div class="toast-content">
+        <span class="toast-label">Achievement Unlocked!</span>
+        <span id="toast-title" class="toast-title">Tetris Master</span>
+      </div>
+    </div>
+
+    <!-- Announcement Banner (e.g. TETRIS!, T-SPIN DOUBLE!) -->
+    <div id="banner-announcement" class="banner-announcement"></div>
+
+    <!-- ====================================================================
+         1. HOME / TITLE SCREEN
+         ==================================================================== -->
+    <section id="home-screen" class="screen active">
+      <div class="home-top">
+        <div class="home-top-left">
+          <button id="btn-home-profile" class="btn-profile-pill" aria-label="Player Profile" title="Profile & Career Stats">
+            <span id="home-avatar-container" class="avatar-container">
+              <span id="home-avatar-pill" class="avatar-pill">⚡</span>
+            </span>
+            <span id="home-username-pill" class="username-pill">Player 1</span>
+            <span id="home-online-dot" class="status-dot offline" title="Local Device Mode"></span>
+          </button>
+        </div>
+        <div class="home-top-right">
+          <button id="btn-header-auth" class="btn-auth-header" title="Google Account Sign-In">
+            <svg class="google-icon-sm" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+            <span id="btn-auth-header-text">Sign In</span>
+          </button>
+          <button id="btn-home-achievements" class="btn-icon" aria-label="Achievements" title="Achievements">
+            <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1c1.86-.42 3.29-1.92 3.61-3.96A5.003 5.003 0 0 0 21 8V7c0-1.1-.9-2-2-2zm-14 3V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+          </button>
+          <button id="btn-home-settings" class="btn-icon" aria-label="Settings" title="Settings">
+            <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="home-center">
+        <div class="logo-badge">Pro Arcade Edition</div>
+        <h1 class="game-title">BLOCK<br>PUZZLE<br>BLAST</h1>
+
+        <!-- Decorative Floating Showcase Blocks -->
+        <div class="home-blocks-showcase">
+          <div class="showcase-block b1 color-blue"></div>
+          <div class="showcase-block b2 color-yellow"></div>
+          <div class="showcase-block b3 color-coral"></div>
+          <div class="showcase-block b4 color-mint"></div>
+          <div class="showcase-block b5 color-purple"></div>
+        </div>
+
+        <!-- Daily Challenge Banner Card -->
+        <div id="home-daily-card" class="daily-preview-card">
+          <div class="daily-badge">
+            <span class="daily-fire">🔥</span>
+            <span id="home-daily-streak">0-Day Streak</span>
+          </div>
+          <div class="daily-info">
+            <span class="daily-title">Daily Challenge</span>
+            <span id="home-daily-status" class="daily-status">Ready to Play</span>
+          </div>
+          <button id="btn-quick-daily" class="btn-daily-play">PLAY</button>
+        </div>
+
+        <div class="home-best-pill">
+          <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1c1.86-.42 3.29-1.92 3.61-3.96A5.003 5.003 0 0 0 21 8V7c0-1.1-.9-2-2-2zm-14 3V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+          <span class="home-best-label">Classic Best</span>
+          <span id="home-best-val" class="home-best-val">0</span>
+        </div>
+      </div>
+
+      <div class="home-actions">
+        <button id="btn-home-play" class="btn-primary home-play-btn">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          QUICK PLAY
+        </button>
+        <button id="btn-home-modes" class="btn-secondary btn-modes-hub">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+          SELECT GAME MODE
+        </button>
+        <div class="home-sub-actions">
+          <button id="btn-home-leaderboard" class="btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M16 11V3H8v6H2v12h20V11h-6zm-6-6h4v14h-4V5zm-6 6h4v8H4v-8zm16 8h-4v-6h4v6z"/></svg>
+            Ranking
+          </button>
+          <button id="btn-home-help" class="btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+            How to Play
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2. MAIN GAMEPLAY SCREEN
+         ==================================================================== -->
+    <section id="game-screen" class="screen">
+      <!-- Game Header -->
+      <header class="game-header">
+        <div id="header-brand" class="header-brand" title="Return to Menu">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="9" height="9" rx="2" fill="#438CFF"/>
+            <rect x="13" y="2" width="9" height="9" rx="2" fill="#FFD45C"/>
+            <rect x="2" y="13" width="9" height="9" rx="2" fill="#FF657A"/>
+            <rect x="13" y="13" width="9" height="9" rx="2" fill="#42D6AE"/>
+          </svg>
+          <span id="hud-mode-badge" class="hud-mode-pill">CLASSIC</span>
+        </div>
+
+        <!-- Mode Specific Timer / Target HUD Pill -->
+        <div id="hud-timer-container" class="hud-timer-container">
+          <span id="hud-timer-icon" class="hud-timer-icon">⏱️</span>
+          <span id="hud-timer-val" class="hud-timer-val">00:00</span>
+        </div>
+
+        <div class="header-controls">
+          <button id="btn-sound-toggle" class="btn-icon" aria-label="Toggle Sound" title="Sound On/Off">
+            <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+            <svg id="icon-sound-off" style="display:none;" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27l4.73 4.73H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+          </button>
+          <button id="btn-music-toggle" class="btn-icon" aria-label="Toggle BGM" title="Music On/Off">
+            <svg id="icon-music-on" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            <svg id="icon-music-off" style="display:none;" viewBox="0 0 24 24"><path d="M4.27 3L3 4.27l9 9v.28c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4v-1.73l4.27 4.27 1.27-1.27L4.27 3zM14 7h4V3h-6v4.73l2 2V7z"/></svg>
+          </button>
+          <button id="btn-game-pause" class="btn-icon" aria-label="Pause" title="Pause Game (P / Esc)">
+            <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Score Dashboard -->
+      <div class="score-dashboard">
+        <div class="stat-card primary">
+          <span class="stat-label">Score</span>
+          <span id="val-score" class="stat-value">0</span>
+          <span id="combo-pill" class="combo-pill">COMBO ×2</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Best</span>
+          <span id="val-best" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Level</span>
+          <span id="val-level" class="stat-value">1</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Lines</span>
+          <span id="val-lines" class="stat-value">0</span>
+        </div>
+      </div>
+
+      <!-- Main Tetris Playfield Layout with Previews -->
+      <div class="tetris-playfield-container">
+        
+        <!-- Left Side Panel: Hold Piece -->
+        <aside class="side-panel side-left">
+          <div class="preview-box">
+            <span class="preview-title">HOLD</span>
+            <div id="preview-hold" class="mini-grid">
+              <!-- 4x4 Mini Grid Cells -->
+            </div>
+            <span class="preview-hint">C / ⇄</span>
+          </div>
+        </aside>
+
+        <!-- Center: 10x20 Game Board -->
+        <main class="board-container">
+          <div id="board-wrapper" class="board-wrapper">
+            <div id="grid-board" class="grid-board">
+              <!-- 200 cells (10x20) generated dynamically -->
+            </div>
+          </div>
+        </main>
+
+        <!-- Right Side Panel: Next Queue (Shows up to 3 upcoming pieces) -->
+        <aside class="side-panel side-right">
+          <div class="preview-box next-queue-box">
+            <span class="preview-title">NEXT</span>
+            <div id="preview-next-1" class="mini-grid">
+              <!-- Next piece 1 -->
+            </div>
+            <div class="next-subqueue">
+              <div id="preview-next-2" class="mini-grid mini-sub"></div>
+              <div id="preview-next-3" class="mini-grid mini-sub"></div>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+
+      <!-- On-Screen Mobile Controller Controls -->
+      <div id="mobile-controls" class="mobile-controls-panel">
+        <div class="ctrl-group dpad-group">
+          <button id="btn-ctrl-left" class="ctrl-btn" aria-label="Move Left">
+            <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
+          </button>
+          <button id="btn-ctrl-down" class="ctrl-btn" aria-label="Soft Drop">
+            <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>
+          </button>
+          <button id="btn-ctrl-right" class="ctrl-btn" aria-label="Move Right">
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+          </button>
+        </div>
+
+        <div class="ctrl-group action-group">
+          <button id="btn-ctrl-hold" class="ctrl-btn action-hold" aria-label="Hold Piece">
+            <span class="ctrl-text">HOLD</span>
+          </button>
+          <button id="btn-ctrl-harddrop" class="ctrl-btn action-drop" aria-label="Hard Drop">
+            <svg viewBox="0 0 24 24"><path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z"/></svg>
+          </button>
+          <button id="btn-ctrl-rotate" class="ctrl-btn action-rotate" aria-label="Rotate Clockwise">
+            <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Controls -->
+      <footer class="game-bottom">
+        <button id="btn-restart" class="btn-icon" aria-label="Restart Game" title="Restart Round">
+          <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <button id="btn-bottom-modes" class="btn-icon" aria-label="Change Mode" title="Change Mode">
+          <svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+        </button>
+        <button id="btn-bottom-leaderboard" class="btn-icon" aria-label="Leaderboard" title="High Scores">
+          <svg viewBox="0 0 24 24"><path d="M16 11V3H8v6H2v12h20V11h-6zm-6-6h4v14h-4V5zm-6 6h4v8H4v-8zm16 8h-4v-6h4v6z"/></svg>
+        </button>
+        <button id="btn-bottom-help" class="btn-icon" aria-label="Tutorial" title="How to Play">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ====================================================================
+         3. MODALS & SPECIAL SCREENS
+         ==================================================================== -->
+
+    <!-- MODE SELECTION MODAL -->
+    <div id="modal-modes" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+            Select Game Mode
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="modes-grid">
+            <!-- Classic Mode -->
+            <div class="mode-card" data-mode="classic">
+              <div class="mode-icon-pill classic">♾️</div>
+              <div class="mode-details">
+                <h4>Classic Mode</h4>
+                <p>Traditional endless falling blocks with progressive 20+ level gravity.</p>
+              </div>
+              <button class="btn-primary btn-sm btn-mode-start">PLAY</button>
+            </div>
+
+            <!-- Sprint Mode (40 Lines) -->
+            <div class="mode-card" data-mode="sprint">
+              <div class="mode-icon-pill sprint">⚡</div>
+              <div class="mode-details">
+                <h4>Sprint (40 Lines)</h4>
+                <p>Clear 40 lines as fast as humanly possible. Test your speedrun time!</p>
+              </div>
+              <button class="btn-primary btn-sm btn-mode-start">PLAY</button>
+            </div>
+
+            <!-- Ultra Mode (3 Minutes) -->
+            <div class="mode-card" data-mode="ultra">
+              <div class="mode-icon-pill ultra">⏱️</div>
+              <div class="mode-details">
+                <h4>Ultra (3 Minutes)</h4>
+                <p>Score attack against a strict 180-second countdown clock.</p>
+              </div>
+              <button class="btn-primary btn-sm btn-mode-start">PLAY</button>
+            </div>
+
+            <!-- Zen Mode -->
+            <div class="mode-card" data-mode="zen">
+              <div class="mode-icon-pill zen">🧘</div>
+              <div class="mode-details">
+                <h4>Zen Mode</h4>
+                <p>Relaxed, calm endless play. No pressure, slow gravity, stress-free.</p>
+              </div>
+              <button class="btn-primary btn-sm btn-mode-start">PLAY</button>
+            </div>
+
+            <!-- Daily Challenge -->
+            <div class="mode-card highlight" data-mode="daily">
+              <div class="mode-icon-pill daily">📅</div>
+              <div class="mode-details">
+                <h4>Daily Challenge</h4>
+                <p>Same seeded pieces for all players today. Clear 25 lines for streak rewards!</p>
+              </div>
+              <button class="btn-primary btn-sm btn-mode-start">PLAY</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close-modal style="width: 100%;">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="modal-pause" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            Game Paused
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" style="text-align: center; padding: 24px;">
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px;">Take a breath. Press Resume or hit Esc/P to continue.</p>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <button id="btn-pause-resume" class="btn-primary" style="width: 100%;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              RESUME
+            </button>
+            <button id="btn-pause-restart" class="btn-secondary" style="width: 100%;">
+              Restart Mode
+            </button>
+            <button id="btn-pause-modes" class="btn-secondary" style="width: 100%;">
+              Change Mode
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings & Customization Modal -->
+    <div id="modal-settings" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            Settings & Customization
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+
+          <!-- Audio Settings -->
+          <div class="settings-section">
+            <h4 class="section-heading">Audio & Haptics</h4>
+            
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Sound Effects (SFX)</span>
+                <span class="setting-desc">Tactile clicks, drops, and clears</span>
+              </div>
+              <div class="setting-control-row">
+                <input type="range" id="slider-sfx-volume" min="0" max="1" step="0.05" value="0.8" class="range-slider">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-sound" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Background Music (BGM)</span>
+                <span class="setting-desc">Synthesized retro arcade soundtrack</span>
+              </div>
+              <div class="setting-control-row">
+                <input type="range" id="slider-bgm-volume" min="0" max="1" step="0.05" value="0.4" class="range-slider">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="setting-music" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Haptic Feedback</span>
+                <span class="setting-desc">Vibrate on mobile drops</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-haptic" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Visual Themes & Block Styles -->
+          <div class="settings-section">
+            <h4 class="section-heading">Visual Identity & Accessibility</h4>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Visual Theme</span>
+                <span class="setting-desc">Color aesthetics & background</span>
+              </div>
+              <select id="select-theme" class="select-input">
+                <option value="dark">Premium Dark</option>
+                <option value="light">Clean Light</option>
+                <option value="synthwave">Neon Synthwave</option>
+                <option value="gameboy">Retro GameBoy</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Block Art Style</span>
+                <span class="setting-desc">Texture and depth rendering</span>
+              </div>
+              <select id="select-block-style" class="select-input">
+                <option value="glossy">Glossy 3D (Default)</option>
+                <option value="flat">Minimalist Flat</option>
+                <option value="neon">Neon Glow</option>
+                <option value="pixel">Retro Pixel</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Colorblind Mode</span>
+                <span class="setting-desc">Optimized block contrast</span>
+              </div>
+              <select id="select-colorblind" class="select-input">
+                <option value="default">Standard Colors</option>
+                <option value="deuteranopia">Deuteranopia / Protanopia</option>
+                <option value="tritanopia">Tritanopia</option>
+                <option value="contrast">High Contrast</option>
+              </select>
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">Reduced Motion</span>
+                <span class="setting-desc">Minimize screen shakes & bursts</span>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="setting-motion">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Handling & Keybindings -->
+          <div class="settings-section">
+            <h4 class="section-heading">Controls & Handling</h4>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">DAS (Delayed Auto Shift)</span>
+                <span class="setting-desc">Initial hold delay (<span id="val-das">150</span>ms)</span>
+              </div>
+              <input type="range" id="slider-das" min="80" max="250" step="10" value="150" class="range-slider">
+            </div>
+
+            <div class="setting-item">
+              <div class="setting-label">
+                <span class="setting-title">ARR (Auto Repeat Rate)</span>
+                <span class="setting-desc">Key repeat interval (<span id="val-arr">35</span>ms)</span>
+              </div>
+              <input type="range" id="slider-arr" min="15" max="60" step="5" value="35" class="range-slider">
+            </div>
+
+            <div class="keybinds-table-container">
+              <span class="setting-title">Keyboard Keybindings</span>
+              <p class="setting-desc" style="margin-bottom: 8px;">Click any button below and press a new key to rebind.</p>
+              <div class="keybinds-grid" id="keybinds-grid">
+                <!-- Dynamically generated keybinding chips -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Reset -->
+          <div style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px;">
+            <button id="btn-reset-stats" class="btn-secondary" style="color: var(--color-block-coral); font-size: 0.88rem;">
+              Reset Lifetime Statistics
+            </button>
+            <button id="btn-reset-leaderboard" class="btn-secondary" style="color: var(--color-block-coral); font-size: 0.88rem;">
+              Reset Leaderboards
+            </button>
+          </div>
+
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" data-close-modal style="width: 100%;">Save & Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Modal with Tabs & Global/Local Scope -->
+    <div id="modal-leaderboard" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h3 class="modal-title">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1c1.86-.42 3.29-1.92 3.61-3.96A5.003 5.003 0 0 0 21 8V7c0-1.1-.9-2-2-2zm-14 3V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+              Leaderboards
+            </h3>
+            <span id="lb-source-badge" class="leaderboard-source-badge local">○ Local Records</span>
+          </div>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+
+        <!-- Scope Switcher: Global Online vs Local Device -->
+        <div class="leaderboard-scope-toggle">
+          <button id="btn-lb-scope-global" class="scope-btn active">🌐 Global Online</button>
+          <button id="btn-lb-scope-local" class="scope-btn">📱 My Device</button>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="leaderboard-tabs" id="lb-category-tabs">
+          <button class="tab-btn active" data-tab="overall">Overall</button>
+          <button class="tab-btn" data-tab="classic">Classic</button>
+          <button class="tab-btn" data-tab="sprint">Sprint (40L)</button>
+          <button class="tab-btn" data-tab="ultra">Ultra (3M)</button>
+          <button class="tab-btn" data-tab="daily">Daily</button>
+        </div>
+
+        <!-- Timeframe Filter for Global (All-Time, Weekly, Monthly) -->
+        <div id="lb-timeframe-row" class="leaderboard-timeframe-row">
+          <button class="tf-btn active" data-tf="all">All-Time</button>
+          <button class="tf-btn" data-tf="weekly">Weekly</button>
+          <button class="tf-btn" data-tf="monthly">Monthly</button>
+        </div>
+
+        <!-- Pinned Personal Rank Banner -->
+        <div id="lb-player-pin" class="leaderboard-player-pin" style="display: none;">
+          <div class="lb-player-pin-left">
+            <span id="lb-pin-rank" class="pin-rank">#--</span>
+            <div class="pin-user">
+              <span id="lb-pin-name" class="pin-name">Your Rank</span>
+              <span id="lb-pin-sub" class="pin-sub">Personal Best Standing</span>
+            </div>
+          </div>
+          <span id="lb-pin-score" class="pin-score">--</span>
+        </div>
+
+        <div class="modal-body" style="padding-top: 8px;">
+          <ul id="leaderboard-list" class="leaderboard-list">
+            <!-- Dynamic leaderboard items or skeleton placeholders -->
+          </ul>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" data-close-modal style="width: 100%;">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements Modal -->
+    <div id="modal-achievements" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1c1.86-.42 3.29-1.92 3.61-3.96A5.003 5.003 0 0 0 21 8V7c0-1.1-.9-2-2-2zm-14 3V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+            Achievements
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div id="achievements-grid" class="achievements-grid">
+            <!-- Dynamic achievements cards -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" data-close-modal style="width: 100%;">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Player Profile Modal -->
+    <div id="modal-profile" class="modal-backdrop">
+      <div class="modal-card modal-wide">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <span class="modal-profile-avatar" id="modal-profile-header-icon">⚡</span>
+            Player Profile
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <!-- Profile Card Hero -->
+          <div class="profile-hero-card">
+            <div class="profile-hero-left">
+              <div class="profile-avatar-wrapper" id="profile-avatar-wrapper">
+                <span id="profile-avatar-emoji" class="profile-avatar-emoji">⚡</span>
+                <img id="profile-avatar-img" class="profile-avatar-img" src="" alt="Google Avatar" style="display: none;">
+              </div>
+              <div class="profile-identity">
+                <div class="profile-name-row">
+                  <input type="text" id="profile-name-input" class="profile-name-input" maxlength="20" value="Player 1">
+                  <button id="btn-save-profile-name" class="btn-save-name" title="Save Display Name">Save</button>
+                </div>
+                <div class="profile-id-row">
+                  <span class="profile-id-chip" id="profile-id-chip" title="Click to copy Player ID">
+                    ID: <span id="profile-id-val">guest_local</span>
+                  </span>
+                  <span class="profile-created-date" id="profile-created-date">Joined Nov 2026</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Global Rank & Account Status Badge -->
+            <div class="profile-hero-right">
+              <div class="profile-rank-card">
+                <span class="rank-card-label">Global Standing</span>
+                <span class="rank-card-val" id="profile-global-rank">#--</span>
+                <span class="rank-card-badge" id="profile-rank-badge">Local</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Account Connection Strip -->
+          <div class="profile-account-strip" id="profile-account-strip">
+            <div class="account-strip-info">
+              <span id="profile-account-status-label" class="account-status-label">Guest Player</span>
+              <span id="profile-account-status-desc" class="account-status-desc">Sign in with Google to sync scores and rank globally.</span>
+            </div>
+            <button id="btn-profile-auth-action" class="btn-google-auth-sm">
+              <svg class="google-icon-sm" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+              <span id="btn-profile-auth-text">Sign In with Google</span>
+            </button>
+          </div>
+
+          <!-- Achievements Progress Bar -->
+          <div class="profile-achievements-progress">
+            <div class="ach-prog-label-row">
+              <span class="ach-prog-title">Achievements Progress</span>
+              <span class="ach-prog-count" id="profile-ach-count">0 / 14 (0%)</span>
+            </div>
+            <div class="ach-progress-track">
+              <div class="ach-progress-fill" id="profile-ach-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Avatar Emoji Selector (For Guests or custom styles) -->
+          <div class="profile-avatar-customizer" id="profile-avatar-picker-section">
+            <span class="setting-desc" style="display: block; margin-bottom: 6px;">Choose Arcade Avatar</span>
+            <div class="avatar-selection-row">
+              <span class="avatar-option active" data-avatar="⚡">⚡</span>
+              <span class="avatar-option" data-avatar="🔥">🔥</span>
+              <span class="avatar-option" data-avatar="👑">👑</span>
+              <span class="avatar-option" data-avatar="💎">💎</span>
+              <span class="avatar-option" data-avatar="🚀">🚀</span>
+              <span class="avatar-option" data-avatar="👾">👾</span>
+            </div>
+          </div>
+
+          <!-- Career Performance Statistics Grid -->
+          <h4 class="section-heading" style="margin-top: 18px; margin-bottom: 10px;">Career Statistics</h4>
+          <div id="profile-stats-grid" class="stats-grid">
+            <!-- Dynamic stats entries -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" data-close-modal style="width: 100%;">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sign-In / Account Modal -->
+    <div id="modal-auth" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg class="google-icon-sm" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+            Player Account
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <!-- Auth Content when Unauthenticated / Guest -->
+          <div id="auth-view-guest" class="auth-view">
+            <div class="auth-hero-icon">🏆</div>
+            <h4 class="auth-hero-title">Compete with Players Worldwide</h4>
+            <p class="auth-hero-desc">
+              Sign in with your Google account to unlock global online leaderboards, submit verified high scores, and sync your lifetime stats and achievements across devices.
+            </p>
+
+            <div class="auth-benefits">
+              <div class="benefit-item">
+                <span class="benefit-icon">🌐</span>
+                <span class="benefit-text">Compete on Global All-Time, Weekly & Monthly Leaderboards</span>
+              </div>
+              <div class="benefit-item">
+                <span class="benefit-icon">🛡️</span>
+                <span class="benefit-text">Automatic Guest Migration: Keep all current records & achievements</span>
+              </div>
+              <div class="benefit-item">
+                <span class="benefit-icon">☁️</span>
+                <span class="benefit-text">Permanent cloud backup and cross-device sync</span>
+              </div>
+            </div>
+
+            <div id="auth-error-msg" class="auth-error-banner" style="display: none;"></div>
+
+            <button id="btn-modal-google-signin" class="btn-google-signin">
+              <svg class="google-icon-md" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+              <span>Continue with Google</span>
+            </button>
+            <p class="auth-guest-note">You can continue playing as a Guest without signing in.</p>
+          </div>
+
+          <!-- Auth Content when Authenticated -->
+          <div id="auth-view-logged-in" class="auth-view" style="display: none;">
+            <div class="auth-user-card">
+              <img id="auth-user-pic" class="auth-user-pic" src="" alt="Google Profile">
+              <div class="auth-user-details">
+                <span id="auth-user-name" class="auth-user-name">Player Name</span>
+                <span id="auth-user-email" class="auth-user-email">email@gmail.com</span>
+                <span class="auth-user-badge">● Google Verified</span>
+              </div>
+            </div>
+
+            <div class="auth-sync-status">
+              <span class="sync-icon">☁️</span>
+              <span class="sync-text">Online Cloud Sync Active</span>
+            </div>
+
+            <button id="btn-modal-google-signout" class="btn-secondary" style="width: 100%; color: var(--color-block-coral); margin-top: 14px;">
+              Sign Out of Google
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" data-close-modal style="width: 100%;">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How to Play Modal (Tetris Guidelines & T-Spins) -->
+    <div id="modal-how-to-play" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 16h-2v-2h2v2zm1.07-7.75l-.9.92C12.45 11.9 12 12.5 12 14h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+            How to Play
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="tutorial-steps">
+            <div class="tutorial-step">
+              <div class="step-num">1</div>
+              <div class="step-text">
+                <h4>Traditional Falling Blocks</h4>
+                <p>Blocks continuously descend into the 10×20 matrix. Move, rotate, and drop them before they lock!</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <div class="step-num">2</div>
+              <div class="step-text">
+                <h4>Controls (Desktop & Mobile)</h4>
+                <p><strong>Move:</strong> Left/Right Arrows, A/D, or swipe left/right.<br>
+                <strong>Rotate:</strong> Up Arrow, W, tap board, or ↻ button.<br>
+                <strong>Soft Drop:</strong> Down Arrow, S, or swipe down.<br>
+                <strong>Hard Drop:</strong> Spacebar or ⚡ button.<br>
+                <strong>Hold Piece:</strong> C, Shift, or HOLD button.</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <div class="step-num">3</div>
+              <div class="step-text">
+                <h4>Next Queue & Hold Slot</h4>
+                <p>Plan your moves ahead with the 3-piece next preview queue, and store a piece in reserve using Hold.</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <div class="step-num">4</div>
+              <div class="step-text">
+                <h4>T-Spin Pro Maneuvers</h4>
+                <p>Rotate the T-tetromino into tight 3-corner pockets for massive bonus points and fanfare!</p>
+              </div>
+            </div>
+            <div class="tutorial-step">
+              <div class="step-num">5</div>
+              <div class="step-text">
+                <h4>Multiple Game Modes</h4>
+                <p>Challenge yourself in endless <strong>Classic</strong>, fast-paced <strong>Sprint (40 Lines)</strong>, timed <strong>Ultra (3 Min)</strong>, or calm <strong>Zen Mode</strong>!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-primary" data-close-modal style="width: 100%;">Got It!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Victory Modal -->
+    <div id="modal-game-over" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-body" style="padding-top: 28px;">
+          <div class="game-over-hero">
+            <span id="go-new-best-badge" class="new-best-badge" style="display:none;">🏆 New Best!</span>
+            <h2 id="go-title" class="game-over-title">GAME OVER</h2>
+            <p id="go-subtitle" class="game-over-subtitle">Well played!</p>
+          </div>
+
+          <div class="game-over-stats-grid">
+            <div class="go-stat-card highlight">
+              <span class="go-stat-label">Final Score</span>
+              <span id="go-final-score" class="go-stat-val">0</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">Best Record</span>
+              <span id="go-best-score" class="go-stat-val">0</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">Lines Cleared</span>
+              <span id="go-lines" class="go-stat-val">0</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">Time Elapsed</span>
+              <span id="go-time" class="go-stat-val">00:00</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">Tetrises</span>
+              <span id="go-tetrises" class="go-stat-val">0</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">T-Spins</span>
+              <span id="go-tspins" class="go-stat-val">0</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">Speed (PPS / LPM)</span>
+              <span id="go-speed-stat" class="go-stat-val" style="font-size: 1.15rem;">0.00 / 0.0</span>
+            </div>
+            <div class="go-stat-card">
+              <span class="go-stat-label">Finesse / All Clears</span>
+              <span id="go-finesse-stat" class="go-stat-val" style="font-size: 1.15rem;">100% / 0 PC</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="flex-direction: column; gap: 10px;">
+          <button id="btn-go-play-again" class="btn-primary" style="width: 100%;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+            PLAY AGAIN
+          </button>
+          <div style="display: flex; gap: 8px; width: 100%;">
+            <button id="btn-go-modes" class="btn-secondary" style="flex: 1;">
+              Modes
+            </button>
+            <button id="btn-go-leaderboard" class="btn-secondary" style="flex: 1;">
+              Leaderboard
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main ES6 JavaScript Module -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
