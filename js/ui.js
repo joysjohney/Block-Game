@@ -535,7 +535,7 @@ export class TetrisUI {
         const isConfigured = !!LeaderboardAPI.apiBaseUrl;
         listEl.innerHTML = `
           <li class="leaderboard-empty" style="flex-direction: column; gap: 8px; text-align: center;">
-            <span>${isConfigured ? '📡 Network offline or leaderboard server unreachable.' : '🌐 Online leaderboards require Firebase configuration.'}</span>
+            <span>${isConfigured ? '📡 Network offline or leaderboard server unreachable.' : '🌐 Online leaderboards require Supabase configuration.'}</span>
             <div style="display: flex; gap: 8px; justify-content: center; margin-top: 4px;">
               ${isConfigured ? '<button id="btn-lb-retry" class="btn-secondary" style="font-size: 0.78rem; padding: 4px 10px;">Retry</button>' : ''}
               <button id="btn-lb-switch-local" class="btn-secondary" style="font-size: 0.78rem; padding: 4px 10px;">

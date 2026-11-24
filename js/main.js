@@ -13,10 +13,13 @@ import { Auth } from './auth-service.js';
 import { ProfileEngine } from './profile-service.js';
 import { LeaderboardAPI } from './leaderboard-api.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+function initApp() {
   // 1. Initialize UI & Game Engine
   const ui = new TetrisUI();
   const game = new TetrisGameEngine(ui);
+  window.__APP_INITIALIZED__ = true;
+  window.__game = game;
+  window.__ui = ui;
 
   // Initialize Canvas Particle Engine
   const fxCanvas = document.getElementById('fx-canvas');
@@ -75,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Show Home Screen initially
   ui.showScreen('home');
 
-  // Initialize Firebase Authentication & Profile Listeners
+  // Initialize Supabase Authentication & Profile Listeners
   Auth.init();
   Auth.onAuthStateChanged((user, status) => {
     ui.updateHomeCard();
@@ -578,4 +581,10 @@ document.addEventListener('DOMContentLoaded', () => {
       off.style.display = enabled ? 'none' : 'block';
     }
   }
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}

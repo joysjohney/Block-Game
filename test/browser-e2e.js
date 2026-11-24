@@ -5,7 +5,7 @@ async function runE2ETests() {
   const port = 9230 + Math.floor(Math.random() * 50);
   const tmpDir = `/tmp/chrome_test_${Date.now()}`;
   const chromeProc = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-    '--headless',
+    '--headless=new',
     '--disable-gpu',
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${tmpDir}`,
@@ -15,62 +15,82 @@ async function runE2ETests() {
   ]);
 
   try {
-    await new Promise(r => setTimeout(r, 1500));
+    let tabs = null;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/json`);
+        tabs = await res.json();
+        if (tabs && tabs.some(t => t.type === 'page')) break;
+      } catch (e) {
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+    if (!tabs) {
+      throw new Error(`Failed to connect to Chrome DevTools port ${port} after 6s timeout`);
+    }
 
-    const res = await fetch(`http://127.0.0.1:${port}/json`);
-    const tabs = await res.json();
-    const pageTab = tabs.find(t => t.type === 'page');
+    const pageTab = tabs.find(t => t.type === 'page' && t.url && t.url.includes('8080')) || tabs.find(t => t.type === 'page');
     console.log('Connecting to Chrome DevTools Protocol at:', pageTab.webSocketDebuggerUrl);
 
-  const ws = new WebSocket(pageTab.webSocketDebuggerUrl);
+    const ws = new WebSocket(pageTab.webSocketDebuggerUrl);
 
-  await new Promise((resolve, reject) => {
-    ws.onopen = resolve;
-    ws.onerror = reject;
-  });
-
-  console.log('WebSocket connected. Initializing protocol...');
-  let id = 1;
-  const send = (method, params = {}) => {
-    return new Promise((resolve) => {
-      const msgId = id++;
-      const handler = (event) => {
-        const msg = JSON.parse(event.data);
-        if (msg.id === msgId) {
-          ws.removeEventListener('message', handler);
-          resolve(msg.result);
-        }
-      };
-      ws.addEventListener('message', handler);
-      ws.send(JSON.stringify({ id: msgId, method, params }));
+    await new Promise((resolve, reject) => {
+      ws.onopen = resolve;
+      ws.onerror = reject;
     });
-  };
 
-  const evalCode = async (expr) => {
-    const res = await send('Runtime.evaluate', {
-      expression: expr,
-      returnByValue: true,
-      awaitPromise: true
+    console.log('WebSocket connected. Initializing protocol...');
+    let id = 1;
+    const send = (method, params = {}) => {
+      return new Promise((resolve) => {
+        const msgId = id++;
+        const handler = (event) => {
+          const msg = JSON.parse(event.data);
+          if (msg.id === msgId) {
+            ws.removeEventListener('message', handler);
+            resolve(msg.result);
+          }
+        };
+        ws.addEventListener('message', handler);
+        ws.send(JSON.stringify({ id: msgId, method, params }));
+      });
+    };
+
+    const evalCode = async (expr) => {
+      const res = await send('Runtime.evaluate', {
+        expression: expr,
+        returnByValue: true,
+        awaitPromise: true
+      });
+      if (res && res.exceptionDetails) {
+        throw new Error(JSON.stringify(res.exceptionDetails));
+      }
+      return res ? res.result.value : null;
+    };
+
+    ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.method === 'Runtime.consoleAPICalled') {
+        console.log('  [BROWSER CONSOLE]', msg.params.args.map(a => a.value !== undefined ? a.value : a.description).join(' '));
+      } else if (msg.method === 'Runtime.exceptionThrown') {
+        console.error('  [BROWSER EXCEPTION]', msg.params.exceptionDetails);
+      }
     });
-    if (res.exceptionDetails) {
-      throw new Error(JSON.stringify(res.exceptionDetails));
-    }
-    return res.result.value;
-  };
 
-  await send('Runtime.enable');
-  await send('Console.enable');
-  await send('Page.enable');
+    await send('Runtime.enable');
 
-  // Listen for console logs and exceptions
-  ws.addEventListener('message', (event) => {
-    const msg = JSON.parse(event.data);
-    if (msg.method === 'Runtime.consoleAPICalled') {
-      console.log('  [BROWSER CONSOLE]', msg.params.type, msg.params.args.map(a => a.value !== undefined ? a.value : a.description).join(' '));
-    } else if (msg.method === 'Runtime.exceptionThrown') {
-      console.error('  [BROWSER EXCEPTION]', msg.params.exceptionDetails.text, msg.params.exceptionDetails.exception?.description);
-    }
-  });
+    // Wait for full application initialization
+    await evalCode(`
+      new Promise((resolve) => {
+        if (window.__APP_INITIALIZED__) return resolve(true);
+        const check = setInterval(() => {
+          if (window.__APP_INITIALIZED__) {
+            clearInterval(check);
+            resolve(true);
+          }
+        }, 50);
+      })
+    `);
 
   console.log('\n--- Test 1: Verify Initial Home Screen State ---');
   const initialHome = await evalCode(`

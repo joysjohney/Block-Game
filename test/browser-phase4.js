@@ -16,7 +16,7 @@ async function runPhase4BrowserTests() {
   const port = 9250 + Math.floor(Math.random() * 40);
   const tmpDir = `/tmp/chrome_phase4_${Date.now()}`;
   const chromeProc = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
-    '--headless',
+    '--headless=new',
     '--disable-gpu',
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${tmpDir}`,
@@ -26,10 +26,20 @@ async function runPhase4BrowserTests() {
   ]);
 
   try {
-    await new Promise(r => setTimeout(r, 1500));
+    let tabs = null;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/json`);
+        tabs = await res.json();
+        if (tabs && tabs.some(t => t.type === 'page')) break;
+      } catch (e) {
+        await new Promise(r => setTimeout(r, 200));
+      }
+    }
+    if (!tabs) {
+      throw new Error(`Failed to connect to Chrome DevTools port ${port} after 6s timeout`);
+    }
 
-    const res = await fetch(`http://127.0.0.1:${port}/json`);
-    const tabs = await res.json();
     const pageTab = tabs.find(t => t.type === 'page');
     console.log('DevTools Protocol Target:', pageTab.webSocketDebuggerUrl);
 
@@ -79,6 +89,19 @@ async function runPhase4BrowserTests() {
     });
 
     await send('Runtime.enable');
+
+    // Wait for full application initialization
+    await evalCode(`
+      new Promise((resolve) => {
+        if (window.__APP_INITIALIZED__) return resolve(true);
+        const check = setInterval(() => {
+          if (window.__APP_INITIALIZED__) {
+            clearInterval(check);
+            resolve(true);
+          }
+        }, 50);
+      })
+    `);
 
     console.log('\n--- Test 1: Verify Home Header Auth & Profile Elements ---');
     const headerCheck = await evalCode(`
