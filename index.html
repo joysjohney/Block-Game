@@ -66,11 +66,15 @@
       </div>
 
       <div class="home-center">
-        <div class="logo-badge">Pro Arcade Edition</div>
+        <div class="logo-badge">
+          <span class="logo-badge-dot"></span>
+          Pro Arcade Edition
+        </div>
         <h1 class="game-title">BLOCK<br>PUZZLE<br>BLAST</h1>
+        <p class="home-tagline">Precision strategy. Endless combos.</p>
 
-        <!-- Decorative Floating Showcase Blocks -->
-        <div class="home-blocks-showcase">
+        <!-- Tactile Block Cluster Emblem -->
+        <div class="home-blocks-showcase" aria-hidden="true">
           <div class="showcase-block b1 color-blue"></div>
           <div class="showcase-block b2 color-yellow"></div>
           <div class="showcase-block b3 color-coral"></div>
@@ -78,22 +82,24 @@
           <div class="showcase-block b5 color-purple"></div>
         </div>
 
-        <!-- Daily Challenge Banner Card -->
-        <div id="home-daily-card" class="daily-preview-card">
-          <div class="daily-badge">
-            <span class="daily-fire">🔥</span>
-            <span id="home-daily-streak">0-Day Streak</span>
+        <!-- Unified Daily & Personal Best Strip -->
+        <div class="home-meta-strip">
+          <div id="home-daily-card" class="daily-preview-card">
+            <div class="daily-badge">
+              <span class="daily-fire">🔥</span>
+              <span id="home-daily-streak">0-Day Streak</span>
+            </div>
+            <div class="daily-info">
+              <span class="daily-title">Daily Challenge</span>
+              <span id="home-daily-status" class="daily-status">Ready to Play</span>
+            </div>
           </div>
-          <div class="daily-info">
-            <span class="daily-title">Daily Challenge</span>
-            <span id="home-daily-status" class="daily-status">Ready to Play</span>
-          </div>
-        </div>
 
-        <div class="home-best-pill">
-          <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1c1.86-.42 3.29-1.92 3.61-3.96A5.003 5.003 0 0 0 21 8V7c0-1.1-.9-2-2-2zm-14 3V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
-          <span class="home-best-label">Classic Best</span>
-          <span id="home-best-val" class="home-best-val">0</span>
+          <div class="home-best-pill">
+            <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1c1.86-.42 3.29-1.92 3.61-3.96A5.003 5.003 0 0 0 21 8V7c0-1.1-.9-2-2-2zm-14 3V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+            <span class="home-best-label">Classic Best</span>
+            <span id="home-best-val" class="home-best-val">0</span>
+          </div>
         </div>
       </div>
 

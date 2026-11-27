@@ -310,6 +310,9 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(67, 140, 255, 0.14) 0%, transparent 58%),
+    radial-gradient(circle at 82% 88%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
 }
 
 #app-container {
@@ -327,9 +330,16 @@ body {
 
 @media (min-width: 540px) and (min-height: 700px) {
   #app-container {
-    height: 96%;
+    height: 95%;
     border-radius: var(--border-radius-xl);
     border: 1px solid var(--surface-border);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  }
+}
+
+@media (min-width: 768px) and (min-height: 720px) {
+  #app-container {
+    max-width: 520px;
   }
 }
 
@@ -1452,26 +1462,44 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   width: 100%;
-  padding: 13px 16px;
+  padding: 15px 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--border-radius-md);
+  transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.play-choice-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.play-choice-btn:focus-visible,
+.play-choice-google-btn:focus-visible {
+  outline: 2px solid var(--color-block-yellow);
+  outline-offset: 2px;
 }
 
 .play-choice-title {
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.1px;
 }
 
 .play-choice-sub {
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   color: var(--text-muted);
 }
 
 .play-choice-google-btn {
   margin-top: 0;
   flex-direction: column;
-  gap: 3px;
-  padding: 13px 16px;
+  gap: 4px;
+  padding: 15px 18px;
+  border-radius: var(--border-radius-md);
 }
 
 .play-choice-google-row {
