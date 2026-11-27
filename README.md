@@ -122,3 +122,68 @@ python3 -m http.server 8080
 ```
 Open [http://localhost:8080](http://localhost:8080) in your browser.
 Mobile devices on the same Wi-Fi can open `http://<your-local-ip>:8080`.
+
+### Local Supabase Backend (Optional)
+1. Start Docker Desktop and install the [Supabase CLI](https://supabase.com/docs/guides/cli).
+2. Start the local stack (`supabase/config.jsonc`):
+   ```bash
+   supabase start
+   ```
+   This applies the local migration sequence (`20261123000001` → `20261126000002` → `20261126000003`) in disposable Docker containers without touching any remote project.
+
+---
+
+## 🛠️ Technology Stack
+
+- **Frontend:** Vanilla HTML5, CSS3, ES6 Modules (`js/*.js`), PWA (`manifest.json`, `sw.js`), Web Audio API.
+- **Backend / Database:** Supabase PostgreSQL (RLS + `SECURITY DEFINER` RPCs), Supabase Auth (Google OAuth + Guest fallback), Supabase Edge Functions (Deno / TypeScript).
+- **Hosting:** Static site deployment on Netlify (`https://idyllic-eclair-3df966.netlify.app`).
+
+---
+
+## 🔐 Environment Variables & Configuration
+
+- See [`.env.example`](.env.example) for required variables (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+- Frontend public configuration lives in [`js/supabase-config.js`](js/supabase-config.js) (only the public `supabaseUrl` and publishable/anon key belong in client code; never commit `service_role` keys or `.env` files).
+
+---
+
+## 🧪 Testing Instructions
+
+Run the Node.js verification suites:
+
+```bash
+node test/suite.js                         # Core Tetris engine & anti-cheat
+node test/phase4-suite.js                  # Phase 4 client/offline/leaderboard tests
+node test/stage3-security-verification.js  # Stage 3 SQL invariants, batch sync, rank parity
+node test/get-leaderboard-validation.js    # get-leaderboard parameter & rank validation
+node test/leaderboard-xss.js               # Leaderboard & avatar XSS regression tests
+node test/supabase-security-penetration.js # Simulated RLS & Edge Function security checks
+```
+
+---
+
+## 🗄️ Supabase Architecture & Migration Process
+
+- **Tables:** `public.profiles`, `public.player_stats`, `public.scores`, `public.leaderboard_entries` (all protected by Row Level Security; client writes to `scores`, `player_stats`, and `leaderboard_entries` are denied).
+- **Edge Functions:** `submit-score` (live + offline batch delegation), `get-leaderboard` (deterministic tie-breaking: `time_ms ASC, updated_at ASC, user_id ASC` for Sprint; `score DESC, updated_at ASC, user_id ASC` otherwise), `migrate-guest`, `update-profile`.
+- **Migrations (`supabase/migrations/`):**
+  1. `20261123000001_initial_schema.sql` — Base tables, indexes, and RLS policies.
+  2. `20261126000002_stage3_schema_and_backups.sql` — Preflight checks, restricted backups, `(user_id, game_session_id)` uniqueness, daily duplicate consolidation, surrogate `id` PK, and deterministic ordering indexes.
+  3. `20261126000003_stage3_rpcs_and_grants.sql` — `private.*` validators/processors and `submit_live_score` / `submit_offline_batch` RPCs.
+- **Rollback & Recovery (`supabase/scripts/`):** `rollback_stage3.sql` and `recover_stage3_from_archive.sql` (manual operator scripts, not auto-applied).
+
+---
+
+## 🌐 Netlify Deployment
+
+- The repository is a zero-build static site (publish directory: repository root `.`).
+- Pushing to the connected production branch (`main` on `origin`) may trigger an automatic Netlify production deployment to `https://idyllic-eclair-3df966.netlify.app`.
+- **Important:** Always ensure remote Supabase migrations and Edge Functions are deployed and verified in staging before deploying incompatible client changes to production.
+
+---
+
+## ⚠️ Known Limitations
+
+- `recover_stage3_from_archive.sql` restores schema/data only; `20261126000003_stage3_rpcs_and_grants.sql` must be re-applied to restore RPCs/grants after a rollback, and `is_new_record` is not preserved for non-conflict legacy rows across a rollback/recovery cycle.
+- Stage 3 migrations (`20261126000002`, `20261126000003`) have been verified on the local Docker Supabase stack, **not** yet against a live remote staging/production database or live Deno Edge Function runtime.

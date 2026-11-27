@@ -174,25 +174,34 @@ export class ControlsManager {
   }
 
   /**
-   * Swipe and tap controls on the board container
+   * Swipe, tap, and drag controls on the board container
    */
   bindBoardGestures(el) {
+    if (!el) return;
+    el.style.touchAction = 'none';
+
     el.addEventListener('pointerdown', (e) => {
       if (!this.game.isPlaying()) return;
+      if (e.cancelable) e.preventDefault();
       this.touchStartX = e.clientX;
       this.touchStartY = e.clientY;
       this.touchStartTime = performance.now();
       this.hasSwiped = false;
-    }, { passive: true });
+    }, { passive: false });
 
     el.addEventListener('pointermove', (e) => {
       if (!this.game.isPlaying() || this.touchStartTime === 0) return;
+      if (e.cancelable) e.preventDefault();
 
       const dx = e.clientX - this.touchStartX;
       const dy = e.clientY - this.touchStartY;
 
-      // Horizontal swipe
-      if (Math.abs(dx) > this.swipeThreshold && Math.abs(dx) > Math.abs(dy)) {
+      // Calculate dynamic step threshold based on board cell scale
+      const cellWidth = Math.max(16, (el.offsetWidth || 200) / 10);
+      const moveThreshold = cellWidth * 0.8;
+
+      // Horizontal dragging / swipe
+      if (Math.abs(dx) >= moveThreshold && Math.abs(dx) > Math.abs(dy)) {
         if (dx > 0) {
           this.game.moveRight();
         } else {
@@ -203,19 +212,19 @@ export class ControlsManager {
         this.hasSwiped = true;
       }
       // Vertical swipe down (soft drop step)
-      else if (dy > this.swipeThreshold && dy > Math.abs(dx) * 1.5) {
+      else if (dy > moveThreshold * 1.3 && dy > Math.abs(dx) * 1.2) {
         this.game.setSoftDrop(true);
         this.touchStartY = e.clientY;
         this.hasSwiped = true;
       }
-    }, { passive: true });
+    }, { passive: false });
 
     const endTouch = () => {
       if (!this.game.isPlaying() || this.touchStartTime === 0) return;
       const duration = performance.now() - this.touchStartTime;
 
       // Quick tap without swipe -> Rotate
-      if (!this.hasSwiped && duration < 250) {
+      if (!this.hasSwiped && duration < 240) {
         this.game.rotate(true);
       }
 

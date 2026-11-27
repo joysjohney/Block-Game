@@ -178,6 +178,73 @@ function initApp() {
     ui.openModal(ui.settingsModal);
   });
 
+  let ignoreNextPopState = false;
+  let isHandlingNavigation = false;
+
+  function exitToHome({ fromPopState = false } = {}) {
+    ui.closeModal(ui.pauseModal);
+    ui.closeModal(ui.leaveGameModal);
+    ui.closeModal(ui.gameOverModal);
+    ui.closeModal(ui.modesModal);
+    game.abortToHome();
+    ui.showScreen('home');
+
+    if (!fromPopState && typeof window !== 'undefined' && window.history?.state?.screen === 'game') {
+      ignoreNextPopState = true;
+      window.history.back();
+    }
+  }
+
+  function handleHomeNavigation({ fromPopState = false } = {}) {
+    if (isHandlingNavigation) return;
+    isHandlingNavigation = true;
+    try {
+      if (game.state === 'PLAYING') {
+        if (fromPopState && typeof window !== 'undefined' && window.history) {
+          window.history.pushState({ screen: 'game' }, '');
+        }
+        game.pauseWithoutModal();
+        ui.openModal(ui.leaveGameModal);
+      } else {
+        exitToHome({ fromPopState });
+      }
+    } finally {
+      isHandlingNavigation = false;
+    }
+  }
+
+  // Header Home Button
+  const headerHomeBtn = document.getElementById('btn-game-home');
+  headerHomeBtn?.addEventListener('click', () => {
+    Audio.playClick();
+    handleHomeNavigation();
+  });
+
+  // Leave Game Confirmation Modal Actions
+  const btnLeaveResume = document.getElementById('btn-leave-resume');
+  btnLeaveResume?.addEventListener('click', () => {
+    Audio.playClick();
+    ui.closeModal(ui.leaveGameModal);
+    game.resumeGame();
+  });
+
+  const btnLeaveConfirm = document.getElementById('btn-leave-confirm');
+  btnLeaveConfirm?.addEventListener('click', () => {
+    Audio.playClick();
+    exitToHome();
+  });
+
+  // Android / Browser Back Navigation
+  window.addEventListener('popstate', () => {
+    if (ignoreNextPopState) {
+      ignoreNextPopState = false;
+      return;
+    }
+    if (ui.gameScreen?.classList.contains('active')) {
+      handleHomeNavigation({ fromPopState: true });
+    }
+  });
+
   // Header Brand click -> Return to Home or Pause
   const headerBrand = document.getElementById('header-brand');
   headerBrand?.addEventListener('click', () => {
@@ -185,7 +252,7 @@ function initApp() {
     if (game.isPlaying()) {
       game.togglePause();
     } else {
-      ui.showScreen('home');
+      exitToHome();
     }
   });
 
@@ -241,6 +308,15 @@ function initApp() {
   btnPauseModes?.addEventListener('click', () => {
     ui.closeModal(ui.pauseModal);
     ui.openModal(ui.modesModal);
+  });
+
+  // Hold Tray Direct Click/Tap
+  const trayHold = document.getElementById('tray-hold');
+  trayHold?.addEventListener('click', () => {
+    if (game.isPlaying()) {
+      Audio.playClick();
+      game.holdPiece();
+    }
   });
 
   // Bottom Controls
@@ -548,7 +624,7 @@ function initApp() {
       Audio.playClick();
       const modal = btn.closest('.modal-backdrop');
       ui.closeModal(modal);
-      if (modal === ui.pauseModal && game.state === 'PAUSED') {
+      if ((modal === ui.pauseModal || modal === ui.leaveGameModal) && game.state === 'PAUSED') {
         game.resumeGame();
       }
     });
@@ -580,6 +656,17 @@ function initApp() {
       on.style.display = enabled ? 'block' : 'none';
       off.style.display = enabled ? 'none' : 'block';
     }
+  }
+
+  // Register Production Service Worker for offline play resilience
+  if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').then((registration) => {
+        console.info('[PWA] Service Worker registered successfully, scope:', registration.scope);
+      }).catch((err) => {
+        console.warn('[PWA] Service Worker registration failed (non-blocking):', err);
+      });
+    });
   }
 }
 

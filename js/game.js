@@ -8,7 +8,7 @@
  */
 
 import { TetrisBoard } from './board.js';
-import { BagRandomizer, getWallKicks, TETROMINOES } from './pieces.js';
+import { BagRandomizer, getWallKicks, TETROMINOES, createTetrominoInstance } from './pieces.js';
 import { TetrisScoring } from './scoring.js';
 import { ControlsManager } from './controls.js';
 import { Audio } from './audio.js';
@@ -361,19 +361,7 @@ export class TetrisGameEngine {
     if (this.heldPiece) {
       const swapType = this.heldPiece.type;
       this.heldPiece = { type: currentType };
-      this.activePiece = {
-        ...this.bag.nextPiece(),
-        type: swapType,
-        ...TETROMINOES[swapType],
-        rotation: 0,
-        x: TETROMINOES[swapType].spawnX,
-        y: TETROMINOES[swapType].spawnY,
-        rotations: TETROMINOES[swapType].rotations,
-        getBlocks(posX = this.x, posY = this.y, rot = this.rotation) {
-          const shape = this.rotations[rot];
-          return shape.map(([bx, by]) => [posX + bx, posY + by]);
-        }
-      };
+      this.activePiece = createTetrominoInstance(swapType);
     } else {
       this.heldPiece = { type: currentType };
       this.activePiece = this.nextPieces.shift();
@@ -537,11 +525,27 @@ export class TetrisGameEngine {
     }
   }
 
+  pauseWithoutModal() {
+    if (this.state !== GAME_STATES.PLAYING) return;
+    this.state = GAME_STATES.PAUSED;
+    this.controls.clearAllTimers();
+    Audio.stopBgm();
+  }
+
+  abortToHome() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+    this.controls.clearAllTimers();
+    Audio.stopBgm();
+    this.state = GAME_STATES.READY;
+  }
+
   resumeGame() {
     if (this.state !== GAME_STATES.PAUSED) return;
     this.ui.closeModal(this.ui.pauseModal);
     this.state = GAME_STATES.PLAYING;
-    this.gameSessionId = LeaderboardAPI.generateGameSessionId();
     this.lastTime = performance.now();
     Audio.startBgm();
   }
