@@ -64,17 +64,19 @@ class ProfileService {
     const totalScore = Math.max(0, Number(stats.totalScore) || (Number(stats.highestScore) || 0));
     const averageScore = gamesPlayed > 0 ? Math.round(totalScore / gamesPlayed) : 0;
 
-    // Fetch estimated global rank if online
+    // Fetch estimated global rank only for authenticated Google users
     let globalRank = '--';
     let globalRankBadge = 'Local';
-    try {
-      const rankInfo = await LeaderboardAPI.fetchPlayerRank('classic', user.uid);
-      if (rankInfo && rankInfo.rank) {
-        globalRank = `#${rankInfo.rank}`;
-        globalRankBadge = rankInfo.rank <= 10 ? 'Top 10' : (rankInfo.rank <= 100 ? 'Top 100' : 'Global');
+    if (Auth.isAuthenticated() && !user.isGuest) {
+      try {
+        const rankInfo = await LeaderboardAPI.fetchPlayerRank('classic', user.uid);
+        if (rankInfo && rankInfo.rank) {
+          globalRank = `#${rankInfo.rank}`;
+          globalRankBadge = rankInfo.rank <= 10 ? 'Top 10' : (rankInfo.rank <= 100 ? 'Top 100' : 'Global');
+        }
+      } catch (e) {
+        // Offline fallback
       }
-    } catch (e) {
-      // Offline fallback
     }
 
     return {
@@ -216,15 +218,12 @@ class ProfileService {
         if (res && res.ok) {
           const data = await res.json();
           console.log('[Migration] Server migration response:', data.message);
+          try {
+            localStorage.setItem(migrationKey, 'true');
+          } catch (e) {}
+          console.log('[Migration] Guest migration completed successfully!');
         }
       }
-
-      // Mark migration flag locally
-      try {
-        localStorage.setItem(migrationKey, 'true');
-      } catch (e) {}
-
-      console.log('[Migration] Guest migration completed successfully!');
     } catch (err) {
       console.warn('[Migration] Offline or error during guest migration:', err);
     }

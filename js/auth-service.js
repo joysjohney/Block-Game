@@ -21,6 +21,11 @@ export const AUTH_STATUS = {
   ERROR: 'ERROR'
 };
 
+const GUEST_ID_KEY = 'bpb_guest_id';
+const GUEST_SESSION_KEY = 'bpb_guest_session';
+const GUEST_ID_REGEX = /^guest_[A-Za-z0-9_-]{8,64}$/;
+const GUEST_SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
+
 class AuthService {
   constructor() {
     this.status = AUTH_STATUS.INITIALIZING;
@@ -28,25 +33,115 @@ class AuthService {
     this.session = null;
     this.supabase = null;
     this.listeners = new Set();
-    this.guestId = this.loadLegacyGuestId();
+    this.guestSession = this.loadOrCreateGuestSession();
+    this.guestId = this.guestSession.guestId;
     this.initPromise = null;
     this.isSigningIn = false;
   }
 
   /**
-   * Reads legacy guest ID if present for one-time migration only; does not create guest sessions
+   * Generates a cryptographically secure guest identifier
    */
-  loadLegacyGuestId() {
+  generateSecureGuestId() {
+    const gCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (gCrypto && typeof gCrypto.randomUUID === 'function') {
+      return `guest_${gCrypto.randomUUID().replace(/-/g, '')}`;
+    }
+    if (gCrypto && typeof gCrypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      gCrypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      return `guest_${hex}`;
+    }
+    throw new Error('Cryptographically secure random generator is unavailable');
+  }
+
+  /**
+   * Loads, validates, or creates a persistent guest session with TTL handling
+   */
+  loadOrCreateGuestSession() {
+    const now = Date.now();
     try {
       if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem('bpb_guest_session');
-        const storedId = localStorage.getItem('bpb_guest_id');
-        if (typeof storedId === 'string' && /^guest_[A-Za-z0-9_-]{8,64}$/.test(storedId)) {
-          return storedId;
+        const storedId = localStorage.getItem(GUEST_ID_KEY);
+        const rawSession = localStorage.getItem(GUEST_SESSION_KEY);
+        let parsed = null;
+        if (rawSession) {
+          try {
+            parsed = JSON.parse(rawSession);
+          } catch {
+            parsed = null;
+          }
         }
+
+        const isIdValid = typeof storedId === 'string' && GUEST_ID_REGEX.test(storedId);
+        const isSessionValid = parsed &&
+          typeof parsed === 'object' &&
+          parsed.guestId === storedId &&
+          typeof parsed.expiresAt === 'number' &&
+          parsed.expiresAt > now;
+
+        if (isIdValid && (!rawSession || isSessionValid)) {
+          const validSession = isSessionValid ? parsed : {
+            guestId: storedId,
+            createdAt: now,
+            expiresAt: now + GUEST_SESSION_TTL_MS,
+            guestAccepted: false
+          };
+          validSession.expiresAt = now + GUEST_SESSION_TTL_MS;
+          localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(validSession));
+          return validSession;
+        }
+
+        const freshId = this.generateSecureGuestId();
+        const freshSession = {
+          guestId: freshId,
+          createdAt: now,
+          expiresAt: now + GUEST_SESSION_TTL_MS,
+          guestAccepted: false
+        };
+        localStorage.setItem(GUEST_ID_KEY, freshId);
+        localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(freshSession));
+        return freshSession;
       }
     } catch (e) {}
-    return null;
+    return {
+      guestId: this.generateSecureGuestId(),
+      createdAt: now,
+      expiresAt: now + GUEST_SESSION_TTL_MS,
+      guestAccepted: false
+    };
+  }
+
+  loadOrCreateGuestId() {
+    this.guestSession = this.loadOrCreateGuestSession();
+    this.guestId = this.guestSession.guestId;
+    return this.guestId;
+  }
+
+  enterGuestMode() {
+    if (this.isAuthenticated()) {
+      return { success: true, isGuest: false, user: this.getCurrentUser() };
+    }
+    this.guestSession = this.loadOrCreateGuestSession();
+    this.guestSession.guestAccepted = true;
+    this.guestSession.expiresAt = Date.now() + GUEST_SESSION_TTL_MS;
+    this.guestId = this.guestSession.guestId;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(GUEST_ID_KEY, this.guestId);
+        localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(this.guestSession));
+      }
+    } catch (e) {}
+    if (this.status === AUTH_STATUS.INITIALIZING) {
+      this.status = AUTH_STATUS.GUEST;
+    }
+    this.notifyListeners();
+    return { success: true, isGuest: true, user: this.getCurrentUser() };
+  }
+
+  isGuestSessionAccepted() {
+    return Boolean(this.guestSession && this.guestSession.guestAccepted);
   }
 
   _setSupabaseUser(user, session) {
@@ -243,16 +338,17 @@ class AuthService {
       };
     }
 
-    // Unauthenticated fallback (cannot play until Google Sign-In completes)
+    // Guest fallback
     return {
-      uid: null,
-      displayName: 'Sign In Required',
+      uid: this.guestId,
+      displayName: 'Guest Player',
       email: null,
       photoURL: null,
       isAnonymous: true,
       isGuest: true,
-      isAuthenticated: false,
-      metadata: {}
+      metadata: {
+        creationTime: new Date(this.guestSession?.createdAt || Date.now()).toISOString()
+      }
     };
   }
 

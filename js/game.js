@@ -14,7 +14,6 @@ import { ControlsManager } from './controls.js';
 import { Audio } from './audio.js';
 import { Storage } from './storage.js';
 import { LeaderboardAPI } from './leaderboard-api.js';
-import { Auth } from './auth-service.js';
 
 export const GAME_STATES = {
   READY: 'READY',
@@ -98,18 +97,6 @@ export class TetrisGameEngine {
   }
 
   startNewGame(mode = GAME_MODES.CLASSIC, challengeConfig = null) {
-    if (!Auth.isAuthenticated()) {
-      console.warn('[Game] Unauthenticated game start blocked. Google sign-in required.');
-      if (this.ui) {
-        this.ui.showScreen('home');
-        if (this.ui.authModal) {
-          this.ui.renderAuthModal();
-          this.ui.openModal(this.ui.authModal);
-        }
-      }
-      return false;
-    }
-
     this.mode = mode;
     this.challengeConfig = challengeConfig;
 
