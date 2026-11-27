@@ -45,14 +45,16 @@ const { Storage } = await import('../js/storage.js');
 const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 const uiJs = fs.readFileSync(path.join(rootDir, 'js/ui.js'), 'utf8');
 
-await test('1. Home screen displays both Play as Guest and Sign in with Google entry options', () => {
-  assert.ok(indexHtml.includes('id="home-entry-panel"'));
-  assert.ok(indexHtml.includes('id="btn-entry-guest"'));
-  assert.ok(indexHtml.includes('id="btn-entry-google"'));
+await test('1. Home screen displays only the single PLAY entry button and Choose How to Play modal has two options', () => {
+  assert.ok(!indexHtml.includes('id="home-entry-panel"'), 'Home screen must not show inline guest/google entry panel');
+  assert.ok(!indexHtml.includes('id="btn-header-auth"'), 'Home screen must not show separate header sign-in button');
+  assert.ok(indexHtml.includes('id="btn-home-play"'));
+  assert.ok(indexHtml.includes('id="modal-play-choice"'));
+  assert.ok(indexHtml.includes('Choose How to Play'));
+  assert.ok(indexHtml.includes('id="btn-choice-guest"'));
+  assert.ok(indexHtml.includes('id="btn-choice-google"'));
   assert.ok(indexHtml.includes('id="home-guest-badge"'));
   assert.ok(indexHtml.includes('id="game-guest-badge"'));
-  assert.ok(indexHtml.includes('id="btn-modal-google-signin"'));
-  assert.ok(indexHtml.includes('id="btn-modal-play-guest"'));
 });
 
 await test('2 & 3. Guest can enter without Google auth and all game modes are accessible', () => {
@@ -174,11 +176,11 @@ await test('11. Guest-to-Google migration preserves local data on failure and is
   assert.strictEqual(store.get(`bpb_migrated_${uid}`), 'true');
 });
 
-await test('12. Returning Home from Game, Game Over, or Leaderboard preserves session & shows both entry options', () => {
+await test('12. Returning Home closes Choose How to Play modal, preserves session & adapts Google choice for signed-in users', () => {
   const mainJs = fs.readFileSync(path.join(rootDir, 'js/main.js'), 'utf8');
-  assert.ok(uiJs.includes("homeEntryPanel.style.display = 'grid'"), 'Home entry panel must remain consistently visible');
-  assert.ok(uiJs.includes('Signed in: ${firstName}'), 'Google button must adapt to signed-in account state');
-  assert.ok(uiJs.includes("if (this.homeScreen?.classList.contains('active')) {\n      this.updateHomeCard();"), 'Closing modals on Home must refresh Home UI');
+  assert.ok(mainJs.includes('ui.openModal(ui.playChoiceModal)'), 'Clicking PLAY must open Choose How to Play modal');
+  assert.ok(uiJs.includes('this.closeModal(this.playChoiceModal)'), 'showScreen("home") must close Choose How to Play modal');
+  assert.ok(uiJs.includes('Continue as ${firstName} (Google)'), 'Google choice must adapt for already-authenticated users');
   assert.ok(mainJs.includes("ui.showScreen('home')"), 'exitToHome must route through showScreen("home")');
 
   // Verify returning Home does not rotate guestId or clear local scores

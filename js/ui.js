@@ -57,6 +57,7 @@ export class TetrisUI {
     this.profileModal = document.getElementById('modal-profile');
     this.howToPlayModal = document.getElementById('modal-how-to-play');
     this.authModal = document.getElementById('modal-auth');
+    this.playChoiceModal = document.getElementById('modal-play-choice');
 
     // Game Over Elements
     this.goTitleEl = document.getElementById('go-title');
@@ -118,6 +119,7 @@ export class TetrisUI {
 
   showScreen(screenName) {
     if (screenName === 'home') {
+      this.closeModal(this.playChoiceModal);
       this.gameScreen?.classList.remove('active');
       this.homeScreen?.classList.add('active');
       this.updateHomeCard();
@@ -189,9 +191,7 @@ export class TetrisUI {
 
     const homeGuestBadge = document.getElementById('home-guest-badge');
     const gameGuestBadge = document.getElementById('game-guest-badge');
-    const homeEntryPanel = document.getElementById('home-entry-panel');
-    const btnEntryGoogle = document.getElementById('btn-entry-google');
-    const btnEntryGuest = document.getElementById('btn-entry-guest');
+    const choiceGoogleText = document.getElementById('btn-choice-google-text');
 
     if (homeGuestBadge) {
       homeGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
@@ -199,24 +199,13 @@ export class TetrisUI {
     if (gameGuestBadge) {
       gameGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
     }
-    if (homeEntryPanel) {
-      homeEntryPanel.style.display = 'grid';
-    }
-    if (btnEntryGoogle) {
-      const labelSpan = btnEntryGoogle.querySelector('span');
+    if (choiceGoogleText) {
       if (user.isGuest) {
-        if (labelSpan) labelSpan.textContent = 'Sign in with Google';
-        btnEntryGoogle.classList.remove('authenticated');
-        btnEntryGoogle.title = 'Sign in with Google for Global Leaderboards';
+        choiceGoogleText.textContent = 'Sign in with Google';
       } else {
         const firstName = user.displayName ? user.displayName.split(' ')[0] : 'Account';
-        if (labelSpan) labelSpan.textContent = `Signed in: ${firstName}`;
-        btnEntryGoogle.classList.add('authenticated');
-        btnEntryGoogle.title = 'Manage Google Account';
+        choiceGoogleText.textContent = `Continue as ${firstName} (Google)`;
       }
-    }
-    if (btnEntryGuest) {
-      btnEntryGuest.classList.toggle('active-mode', Boolean(user.isGuest && Auth.isGuestSessionAccepted()));
     }
   }
 

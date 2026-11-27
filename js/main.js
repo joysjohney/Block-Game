@@ -86,6 +86,14 @@ function initApp() {
       ui.closeModal(ui.authModal);
       await ProfileEngine.migrateGuestToGoogleAccount(user);
       await LeaderboardAPI.syncOfflineQueue();
+      try {
+        const pendingMode = typeof localStorage !== 'undefined' ? localStorage.getItem('bpb_pending_play_mode') : null;
+        if (pendingMode) {
+          localStorage.removeItem('bpb_pending_play_mode');
+          ui.closeModal(ui.playChoiceModal);
+          game.startNewGame(pendingMode);
+        }
+      } catch (e) {}
     }
     if (ui.profileModal.classList.contains('active')) {
       ui.renderProfile();
@@ -103,11 +111,58 @@ function initApp() {
 
   // 4. Wire Up Navigation & Game Actions
 
-  // Home Screen: Quick Play (Classic Mode)
+  // Home Screen: Single PLAY Button -> Opens Choose How to Play Modal
   const homePlayBtn = document.getElementById('btn-home-play');
   homePlayBtn?.addEventListener('click', () => {
     Audio.playClick();
+    ui.updateHomeCard();
+    ui.openModal(ui.playChoiceModal);
+  });
+
+  // Choose How to Play Modal: Option 1 (Play as Guest) & Option 2 (Sign in with Google)
+  const btnChoiceGuest = document.getElementById('btn-choice-guest');
+  btnChoiceGuest?.addEventListener('click', () => {
+    Audio.playClick();
+    Auth.enterGuestMode();
+    ui.closeModal(ui.playChoiceModal);
     game.startNewGame(GAME_MODES.CLASSIC);
+  });
+
+  const btnChoiceGoogle = document.getElementById('btn-choice-google');
+  btnChoiceGoogle?.addEventListener('click', async () => {
+    Audio.playClick();
+    if (Auth.isAuthenticated()) {
+      ui.closeModal(ui.playChoiceModal);
+      game.startNewGame(GAME_MODES.CLASSIC);
+      return;
+    }
+
+    const errBanner = document.getElementById('play-choice-error-msg');
+    if (errBanner) errBanner.style.display = 'none';
+    const labelEl = document.getElementById('btn-choice-google-text');
+    const originalText = labelEl ? labelEl.textContent : 'Sign in with Google';
+    if (labelEl) labelEl.textContent = 'Signing in...';
+    btnChoiceGoogle.disabled = true;
+
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('bpb_pending_play_mode', GAME_MODES.CLASSIC);
+      }
+    } catch (e) {}
+
+    const res = await Auth.signInWithGoogle();
+    btnChoiceGoogle.disabled = false;
+    if (labelEl) labelEl.textContent = originalText;
+
+    if (!res.success && !res.cancelled) {
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.removeItem('bpb_pending_play_mode');
+      } catch (e) {}
+      if (errBanner) {
+        errBanner.textContent = res.error || 'Failed to sign in with Google.';
+        errBanner.style.display = 'block';
+      }
+    }
   });
 
   // Home Screen: Modes Hub
@@ -142,29 +197,6 @@ function initApp() {
     Audio.playClick();
     ui.openModal(ui.profileModal);
     await ui.renderProfile();
-  });
-
-  // Home Screen: Entry Choice Panel (Play as Guest / Sign in with Google)
-  const btnEntryGoogle = document.getElementById('btn-entry-google');
-  btnEntryGoogle?.addEventListener('click', () => {
-    Audio.playClick();
-    ui.renderAuthModal();
-    ui.openModal(ui.authModal);
-  });
-
-  const btnEntryGuest = document.getElementById('btn-entry-guest');
-  btnEntryGuest?.addEventListener('click', () => {
-    Audio.playClick();
-    Auth.enterGuestMode();
-    ui.updateHomeCard();
-  });
-
-  // Home Screen: Header Google Auth Button
-  const btnHeaderAuth = document.getElementById('btn-header-auth');
-  btnHeaderAuth?.addEventListener('click', () => {
-    Audio.playClick();
-    ui.renderAuthModal();
-    ui.openModal(ui.authModal);
   });
 
   // Home Screen: Achievements
@@ -206,6 +238,7 @@ function initApp() {
     ui.closeModal(ui.leaveGameModal);
     ui.closeModal(ui.gameOverModal);
     ui.closeModal(ui.modesModal);
+    ui.closeModal(ui.playChoiceModal);
     game.abortToHome();
     ui.showScreen('home');
 
@@ -660,7 +693,7 @@ function initApp() {
   });
 
   // Modal Backdrop click to close (except pause & game over)
-  const dismissableModals = [ui.settingsModal, ui.leaderboardModal, ui.howToPlayModal, ui.modesModal, ui.achievementsModal, ui.profileModal];
+  const dismissableModals = [ui.settingsModal, ui.leaderboardModal, ui.howToPlayModal, ui.modesModal, ui.achievementsModal, ui.profileModal, ui.playChoiceModal];
   dismissableModals.forEach(modal => {
     modal?.addEventListener('click', (e) => {
       if (e.target === modal) {
