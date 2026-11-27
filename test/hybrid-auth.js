@@ -174,6 +174,24 @@ await test('11. Guest-to-Google migration preserves local data on failure and is
   assert.strictEqual(store.get(`bpb_migrated_${uid}`), 'true');
 });
 
+await test('12. Returning Home from Game, Game Over, or Leaderboard preserves session & shows both entry options', () => {
+  const mainJs = fs.readFileSync(path.join(rootDir, 'js/main.js'), 'utf8');
+  assert.ok(uiJs.includes("homeEntryPanel.style.display = 'grid'"), 'Home entry panel must remain consistently visible');
+  assert.ok(uiJs.includes('Signed in: ${firstName}'), 'Google button must adapt to signed-in account state');
+  assert.ok(uiJs.includes("if (this.homeScreen?.classList.contains('active')) {\n      this.updateHomeCard();"), 'Closing modals on Home must refresh Home UI');
+  assert.ok(mainJs.includes("ui.showScreen('home')"), 'exitToHome must route through showScreen("home")');
+
+  // Verify returning Home does not rotate guestId or clear local scores
+  Auth.user = null;
+  Auth.session = null;
+  Auth.status = AUTH_STATUS.GUEST;
+  const gidBefore = Auth.loadOrCreateGuestId();
+  Storage.addLeaderboardEntry('classic', { playerName: 'Guest', score: 3333, timeMs: 10000, lines: 5 });
+  const reloaded = Auth.loadOrCreateGuestSession();
+  assert.strictEqual(reloaded.guestId, gidBefore);
+  assert.ok(Storage.getLeaderboard('classic').some(e => e.score === 3333));
+});
+
 console.log('\n================================================================');
 console.log(`HYBRID AUTH VERIFICATION RESULTS: ${passed} PASSED, ${failed} FAILED`);
 console.log('================================================================');

@@ -1321,6 +1321,12 @@ button {
   transform: translateY(-1px);
 }
 
+.btn-entry-google.authenticated {
+  background: rgba(66, 214, 174, 0.12);
+  color: var(--color-block-mint);
+  border-color: rgba(66, 214, 174, 0.45);
+}
+
 .btn-entry-guest {
   display: inline-flex;
   align-items: center;
@@ -1337,7 +1343,8 @@ button {
   transition: all var(--transition-fast);
 }
 
-.btn-entry-guest:hover {
+.btn-entry-guest:hover,
+.btn-entry-guest.active-mode {
   border-color: var(--accent-primary);
   transform: translateY(-1px);
 }

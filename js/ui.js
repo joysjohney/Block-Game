@@ -190,6 +190,9 @@ export class TetrisUI {
     const homeGuestBadge = document.getElementById('home-guest-badge');
     const gameGuestBadge = document.getElementById('game-guest-badge');
     const homeEntryPanel = document.getElementById('home-entry-panel');
+    const btnEntryGoogle = document.getElementById('btn-entry-google');
+    const btnEntryGuest = document.getElementById('btn-entry-guest');
+
     if (homeGuestBadge) {
       homeGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
     }
@@ -197,7 +200,23 @@ export class TetrisUI {
       gameGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
     }
     if (homeEntryPanel) {
-      homeEntryPanel.style.display = (user.isGuest && !Auth.isGuestSessionAccepted()) ? 'grid' : 'none';
+      homeEntryPanel.style.display = 'grid';
+    }
+    if (btnEntryGoogle) {
+      const labelSpan = btnEntryGoogle.querySelector('span');
+      if (user.isGuest) {
+        if (labelSpan) labelSpan.textContent = 'Sign in with Google';
+        btnEntryGoogle.classList.remove('authenticated');
+        btnEntryGoogle.title = 'Sign in with Google for Global Leaderboards';
+      } else {
+        const firstName = user.displayName ? user.displayName.split(' ')[0] : 'Account';
+        if (labelSpan) labelSpan.textContent = `Signed in: ${firstName}`;
+        btnEntryGoogle.classList.add('authenticated');
+        btnEntryGoogle.title = 'Manage Google Account';
+      }
+    }
+    if (btnEntryGuest) {
+      btnEntryGuest.classList.toggle('active-mode', Boolean(user.isGuest && Auth.isGuestSessionAccepted()));
     }
   }
 
@@ -508,6 +527,9 @@ export class TetrisUI {
   closeModal(modalEl) {
     if (!modalEl) return;
     modalEl.classList.remove('active');
+    if (this.homeScreen?.classList.contains('active')) {
+      this.updateHomeCard();
+    }
   }
 
   async renderLeaderboard(category = this.activeLeaderboardTab, timeframe = this.activeLeaderboardTimeframe, scope = this.activeLeaderboardScope) {
