@@ -189,18 +189,26 @@ export class TetrisUI {
       this.homeAuthBtnText.textContent = user.isGuest ? 'Sign In' : (user.displayName ? user.displayName.split(' ')[0] : 'Account');
     }
 
+    const homeProfileBtn = document.getElementById('btn-home-profile');
     const homeGuestBadge = document.getElementById('home-guest-badge');
     const gameGuestBadge = document.getElementById('game-guest-badge');
     const choiceGoogleText = document.getElementById('btn-choice-google-text');
+    const isAuthenticatedRegistered = Auth.isAuthenticated() && !user.isGuest;
 
+    if (homeProfileBtn) {
+      homeProfileBtn.style.display = isAuthenticatedRegistered ? 'inline-flex' : 'none';
+    }
     if (homeGuestBadge) {
-      homeGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
+      homeGuestBadge.style.display = isAuthenticatedRegistered ? 'none' : 'inline-flex';
     }
     if (gameGuestBadge) {
-      gameGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
+      gameGuestBadge.style.display = isAuthenticatedRegistered ? 'none' : 'inline-flex';
+    }
+    if (!isAuthenticatedRegistered && this.profileModal && this.profileModal.classList.contains('active')) {
+      this.closeModal(this.profileModal);
     }
     if (choiceGoogleText) {
-      if (user.isGuest) {
+      if (!isAuthenticatedRegistered) {
         choiceGoogleText.textContent = 'Sign in with Google';
       } else {
         const firstName = user.displayName ? user.displayName.split(' ')[0] : 'Account';
@@ -820,6 +828,12 @@ export class TetrisUI {
   }
 
   async renderProfile() {
+    const user = Auth.getCurrentUser();
+    if (!Auth.isAuthenticated() || user.isGuest) {
+      this.closeModal(this.profileModal);
+      return;
+    }
+
     const profile = await ProfileEngine.getFullProfile();
     const settings = Storage.getSettings();
 

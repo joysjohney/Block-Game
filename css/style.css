@@ -958,18 +958,23 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   background: var(--bg-tertiary);
   border: 1px solid var(--surface-border);
   border-radius: var(--border-radius-md);
   padding: 16px;
   gap: 14px;
   margin-bottom: 14px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .profile-hero-left {
   display: flex;
   align-items: center;
   gap: 14px;
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
 .profile-avatar-wrapper {
@@ -996,13 +1001,17 @@ button {
 .profile-identity {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
 }
 
 .profile-name-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .profile-name-input {
@@ -1010,10 +1019,13 @@ button {
   border: 1px solid var(--surface-border);
   border-radius: var(--border-radius-xs);
   color: var(--text-primary);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 800;
-  padding: 4px 8px;
-  max-width: 140px;
+  padding: 6px 10px;
+  flex: 1 1 0%;
+  min-width: 0;
+  width: 0;
+  box-sizing: border-box;
 }
 
 .btn-save-name {
@@ -1021,10 +1033,12 @@ button {
   color: white;
   border: none;
   border-radius: var(--border-radius-xs);
-  padding: 5px 10px;
+  padding: 7px 12px;
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: background var(--transition-fast);
 }
 
@@ -1035,18 +1049,34 @@ button {
 .profile-id-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
 }
 
 .profile-id-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 0.7rem;
   font-family: var(--font-mono);
   background: rgba(255, 255, 255, 0.06);
-  padding: 2px 6px;
+  padding: 3px 8px;
   border-radius: 4px;
   color: var(--text-muted);
   cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+#profile-id-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .profile-id-chip:hover {
@@ -1056,30 +1086,41 @@ button {
 .profile-created-date {
   font-size: 0.72rem;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.profile-hero-right {
+  flex-shrink: 0;
 }
 
 .profile-rank-card {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  text-align: center;
   background: rgba(0, 0, 0, 0.25);
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-radius: var(--border-radius-sm);
   border: 1px solid var(--surface-border-subtle);
-  min-width: 80px;
+  min-width: 96px;
+  gap: 2px;
+  box-sizing: border-box;
 }
 
 .rank-card-label {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .rank-card-val {
   font-size: 1.35rem;
   font-weight: 900;
   color: var(--color-block-yellow);
+  line-height: 1.15;
 }
 
 .rank-card-badge {
@@ -1096,46 +1137,93 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   background: var(--surface-bg);
   border: 1px solid var(--surface-border-subtle);
   border-radius: var(--border-radius-sm);
-  padding: 10px 14px;
+  padding: 12px 14px;
   margin-bottom: 12px;
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .account-strip-info {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 .account-status-label {
   font-size: 0.86rem;
   font-weight: 800;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .account-status-desc {
   font-size: 0.74rem;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .btn-google-auth-sm {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   background: #ffffff;
   color: #3c4043;
   border: 1px solid #dadce0;
   border-radius: var(--border-radius-pill);
-  padding: 6px 12px;
+  padding: 7px 14px;
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   transition: all var(--transition-fast);
+}
+
+@media (max-width: 480px) {
+  .profile-hero-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
+
+  .profile-hero-left {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .profile-hero-right {
+    width: 100%;
+  }
+
+  .profile-rank-card {
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 12px;
+  }
+
+  .profile-account-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .account-strip-info {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .btn-google-auth-sm {
+    width: 100%;
+  }
 }
 
 .btn-google-auth-sm:hover {

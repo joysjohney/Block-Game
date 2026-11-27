@@ -184,10 +184,14 @@ function initApp() {
     });
   });
 
-  // Home Screen: Profile
+  // Home Screen: Profile (Registered Google players only)
   const homeProfileBtn = document.getElementById('btn-home-profile');
   homeProfileBtn?.addEventListener('click', async () => {
     Audio.playClick();
+    const user = Auth.getCurrentUser();
+    if (!Auth.isAuthenticated() || user.isGuest) {
+      return;
+    }
     ui.openModal(ui.profileModal);
     await ui.renderProfile();
   });

@@ -72,6 +72,8 @@ await test('1. Home screen displays exactly ONE PLAY button and Choose How to Pl
   assert.ok(!choiceSection.includes('Continue with Google'), 'Entry selection modal must not contain "Continue with Google"');
   assert.ok(indexHtml.includes('id="home-guest-badge"'));
   assert.ok(indexHtml.includes('id="game-guest-badge"'));
+  assert.ok(uiJs.includes('homeProfileBtn.style.display = isAuthenticatedRegistered'), 'Profile button must only be visible for registered Google players');
+  assert.ok(uiJs.includes('if (!Auth.isAuthenticated() || user.isGuest)'), 'renderProfile and profile click handler must block guest access');
 });
 
 await test('2 & 3. Guest can enter without Google auth and all game modes are accessible', () => {
