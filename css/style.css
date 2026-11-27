@@ -1381,6 +1381,24 @@ button {
 
 .play-choice-google-btn {
   margin-top: 0;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 16px;
+}
+
+.play-choice-google-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.play-choice-google-sub {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #5f6368;
+  line-height: 1.3;
+  text-align: center;
 }
 
 .auth-user-card {

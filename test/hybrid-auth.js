@@ -60,7 +60,16 @@ await test('1. Home screen displays exactly ONE PLAY button and Choose How to Pl
   assert.ok(indexHtml.includes('id="modal-play-choice"'));
   assert.ok(indexHtml.includes('Choose How to Play'));
   assert.ok(indexHtml.includes('id="btn-choice-guest"'));
+  assert.ok(indexHtml.includes('Play as Guest'));
+  assert.ok(indexHtml.includes('Play without signing in.'));
   assert.ok(indexHtml.includes('id="btn-choice-google"'));
+  assert.ok(indexHtml.includes('Sign in with Google'));
+  assert.ok(indexHtml.includes('Access your account, global leaderboard and cloud scores.'));
+  const choiceSection = indexHtml.slice(
+    indexHtml.indexOf('<div id="modal-play-choice"'),
+    indexHtml.indexOf('<div id="modal-auth"')
+  );
+  assert.ok(!choiceSection.includes('Continue with Google'), 'Entry selection modal must not contain "Continue with Google"');
   assert.ok(indexHtml.includes('id="home-guest-badge"'));
   assert.ok(indexHtml.includes('id="game-guest-badge"'));
 });
