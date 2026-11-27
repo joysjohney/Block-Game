@@ -45,7 +45,15 @@ const { Storage } = await import('../js/storage.js');
 const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 const uiJs = fs.readFileSync(path.join(rootDir, 'js/ui.js'), 'utf8');
 
-await test('1. Home screen displays only the single PLAY entry button and Choose How to Play modal has two options', () => {
+await test('1. Home screen displays exactly ONE PLAY button and Choose How to Play modal has two options', () => {
+  const homeSection = indexHtml.slice(
+    indexHtml.indexOf('<section id="home-screen"'),
+    indexHtml.indexOf('</section>', indexHtml.indexOf('<section id="home-screen"'))
+  );
+  const playButtons = homeSection.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) || [];
+  const playLabeledButtons = playButtons.filter(b => /^(?:QUICK\s+)?PLAY$/i.test(b.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()));
+  assert.strictEqual(playLabeledButtons.length, 1, `Expected exactly 1 PLAY button on home screen, found ${playLabeledButtons.length}`);
+  assert.ok(!homeSection.includes('id="btn-quick-daily"'), 'Duplicate Daily PLAY button must be removed from home screen');
   assert.ok(!indexHtml.includes('id="home-entry-panel"'), 'Home screen must not show inline guest/google entry panel');
   assert.ok(!indexHtml.includes('id="btn-header-auth"'), 'Home screen must not show separate header sign-in button');
   assert.ok(indexHtml.includes('id="btn-home-play"'));

@@ -172,13 +172,6 @@ function initApp() {
     ui.openModal(ui.modesModal);
   });
 
-  // Home Screen: Quick Daily Challenge
-  const quickDailyBtn = document.getElementById('btn-quick-daily');
-  quickDailyBtn?.addEventListener('click', () => {
-    Audio.playClick();
-    game.startNewGame(GAME_MODES.DAILY);
-  });
-
   // Mode Cards in Mode Modal
   const modeCards = document.querySelectorAll('.mode-card');
   modeCards.forEach(card => {
