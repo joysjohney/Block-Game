@@ -135,6 +135,11 @@ class LeaderboardService {
    * Submits a verified score to the backend or stores locally
    */
   async submitScore({ mode, score, lines, level, durationSec, piecesPlaced, playerName, gameSessionId }) {
+    const user = Auth.getCurrentUser();
+    if (!Auth.isAuthenticated() || !user || user.isGuest) {
+      return { success: false, reason: 'Google sign-in is required to submit scores.' };
+    }
+
     if (!this.validateScorePlausibility(score, lines, durationSec, mode, piecesPlaced)) {
       return { success: false, reason: 'Invalid score metrics rejected by anti-cheat' };
     }
@@ -146,7 +151,6 @@ class LeaderboardService {
     }
     this.lastSubmissionTime = now;
 
-    const user = Auth.getCurrentUser();
     const sessionId = gameSessionId || this.generateGameSessionId();
     const todayDateStr = new Date().toISOString().slice(0, 10);
 
@@ -225,9 +229,6 @@ class LeaderboardService {
         console.warn('[Leaderboard] Network error. Adding score to offline sync queue.', err.message);
         this.enqueueOfflineScore(payload);
       }
-    } else if (this.apiBaseUrl && user.isGuest) {
-      // Guest mode on configured backend: enqueue for migration when signed in
-      this.enqueueOfflineScore(payload);
     }
 
     return {

@@ -79,12 +79,27 @@ function initApp() {
   ui.showScreen('home');
 
   // Initialize Supabase Authentication & Profile Listeners
-  Auth.init();
+  Auth.init().then(() => {
+    if (!Auth.isAuthenticated()) {
+      ui.renderAuthModal();
+      ui.openModal(ui.authModal);
+    }
+  });
   Auth.onAuthStateChanged(async (user, status) => {
     ui.updateHomeCard();
     if (status === AUTH_STATUS.AUTHENTICATED && user && !user.isGuest) {
-      await ProfileEngine.migrateGuestToGoogleAccount(user);
+      ui.closeModal(ui.authModal);
+      if (Auth.guestId) {
+        await ProfileEngine.migrateGuestToGoogleAccount(user);
+      }
       await LeaderboardAPI.syncOfflineQueue();
+    } else if (status !== AUTH_STATUS.INITIALIZING) {
+      if (game.state === 'PLAYING' || game.state === 'PAUSED') {
+        game.pauseGame();
+        ui.showScreen('home');
+      }
+      ui.renderAuthModal();
+      ui.openModal(ui.authModal);
     }
     if (ui.profileModal.classList.contains('active')) {
       ui.renderProfile();
@@ -102,10 +117,18 @@ function initApp() {
 
   // 4. Wire Up Navigation & Game Actions
 
+  const requireAuth = () => {
+    if (Auth.isAuthenticated()) return true;
+    ui.renderAuthModal();
+    ui.openModal(ui.authModal);
+    return false;
+  };
+
   // Home Screen: Quick Play (Classic Mode)
   const homePlayBtn = document.getElementById('btn-home-play');
   homePlayBtn?.addEventListener('click', () => {
     Audio.playClick();
+    if (!requireAuth()) return;
     game.startNewGame(GAME_MODES.CLASSIC);
   });
 
@@ -113,6 +136,7 @@ function initApp() {
   const homeModesBtn = document.getElementById('btn-home-modes');
   homeModesBtn?.addEventListener('click', () => {
     Audio.playClick();
+    if (!requireAuth()) return;
     ui.openModal(ui.modesModal);
   });
 
@@ -120,6 +144,7 @@ function initApp() {
   const quickDailyBtn = document.getElementById('btn-quick-daily');
   quickDailyBtn?.addEventListener('click', () => {
     Audio.playClick();
+    if (!requireAuth()) return;
     game.startNewGame(GAME_MODES.DAILY);
   });
 
@@ -129,6 +154,7 @@ function initApp() {
     const playBtn = card.querySelector('.btn-mode-start') || card;
     playBtn.addEventListener('click', () => {
       Audio.playClick();
+      if (!requireAuth()) return;
       const mode = card.dataset.mode || GAME_MODES.CLASSIC;
       ui.closeModal(ui.modesModal);
       game.startNewGame(mode);
@@ -141,21 +167,6 @@ function initApp() {
     Audio.playClick();
     ui.openModal(ui.profileModal);
     await ui.renderProfile();
-  });
-
-  // Home Screen: Entry Choice Panel (Continue with Google / Play as Guest)
-  const btnEntryGoogle = document.getElementById('btn-entry-google');
-  btnEntryGoogle?.addEventListener('click', () => {
-    Audio.playClick();
-    ui.renderAuthModal();
-    ui.openModal(ui.authModal);
-  });
-
-  const btnEntryGuest = document.getElementById('btn-entry-guest');
-  btnEntryGuest?.addEventListener('click', () => {
-    Audio.playClick();
-    Auth.enterGuestMode();
-    ui.updateHomeCard();
   });
 
   // Home Screen: Header Google Auth Button
@@ -507,15 +518,6 @@ function initApp() {
         errBanner.style.display = 'block';
       }
     }
-  });
-
-  // Auth Modal: Play as Guest Button
-  const btnModalPlayGuest = document.getElementById('btn-modal-play-guest');
-  btnModalPlayGuest?.addEventListener('click', () => {
-    Audio.playClick();
-    Auth.enterGuestMode();
-    ui.updateHomeCard();
-    ui.closeModal(ui.authModal);
   });
 
   // Auth Modal: Sign Out Button

@@ -21,11 +21,6 @@ export const AUTH_STATUS = {
   ERROR: 'ERROR'
 };
 
-const GUEST_ID_KEY = 'bpb_guest_id';
-const GUEST_SESSION_KEY = 'bpb_guest_session';
-const GUEST_ID_REGEX = /^guest_[A-Za-z0-9_-]{8,64}$/;
-const GUEST_SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
-
 class AuthService {
   constructor() {
     this.status = AUTH_STATUS.INITIALIZING;
@@ -33,124 +28,25 @@ class AuthService {
     this.session = null;
     this.supabase = null;
     this.listeners = new Set();
-    this.guestSession = this.loadOrCreateGuestSession();
-    this.guestId = this.guestSession.guestId;
+    this.guestId = this.loadLegacyGuestId();
     this.initPromise = null;
     this.isSigningIn = false;
   }
 
   /**
-   * Generates a cryptographically secure guest identifier
+   * Reads legacy guest ID if present for one-time migration only; does not create guest sessions
    */
-  generateSecureGuestId() {
-    const gCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
-    if (gCrypto && typeof gCrypto.randomUUID === 'function') {
-      return `guest_${gCrypto.randomUUID().replace(/-/g, '')}`;
-    }
-    if (gCrypto && typeof gCrypto.getRandomValues === 'function') {
-      const bytes = new Uint8Array(16);
-      gCrypto.getRandomValues(bytes);
-      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-      return `guest_${hex}`;
-    }
-    throw new Error('Cryptographically secure random generator is unavailable');
-  }
-
-  /**
-   * Loads, validates, or creates a persistent guest session with TTL handling
-   */
-  loadOrCreateGuestSession() {
-    const now = Date.now();
+  loadLegacyGuestId() {
     try {
       if (typeof localStorage !== 'undefined') {
-        const storedId = localStorage.getItem(GUEST_ID_KEY);
-        const rawSession = localStorage.getItem(GUEST_SESSION_KEY);
-        let parsed = null;
-        if (rawSession) {
-          try {
-            parsed = JSON.parse(rawSession);
-          } catch {
-            parsed = null;
-          }
+        localStorage.removeItem('bpb_guest_session');
+        const storedId = localStorage.getItem('bpb_guest_id');
+        if (typeof storedId === 'string' && /^guest_[A-Za-z0-9_-]{8,64}$/.test(storedId)) {
+          return storedId;
         }
-
-        const isIdValid = typeof storedId === 'string' && GUEST_ID_REGEX.test(storedId);
-        const isSessionValid = parsed &&
-          typeof parsed === 'object' &&
-          parsed.guestId === storedId &&
-          typeof parsed.expiresAt === 'number' &&
-          parsed.expiresAt > now;
-
-        if (isIdValid && (!rawSession || isSessionValid)) {
-          const validSession = isSessionValid ? parsed : {
-            guestId: storedId,
-            createdAt: now,
-            expiresAt: now + GUEST_SESSION_TTL_MS,
-            guestAccepted: false
-          };
-          validSession.expiresAt = now + GUEST_SESSION_TTL_MS;
-          localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(validSession));
-          return validSession;
-        }
-
-        // Missing, invalid, or expired guest session -> issue a fresh cryptographic guest ID
-        const freshId = this.generateSecureGuestId();
-        const freshSession = {
-          guestId: freshId,
-          createdAt: now,
-          expiresAt: now + GUEST_SESSION_TTL_MS,
-          guestAccepted: false
-        };
-        localStorage.setItem(GUEST_ID_KEY, freshId);
-        localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(freshSession));
-        return freshSession;
-      }
-    } catch (e) {
-      // Storage access blocked / private mode fallback
-    }
-    return {
-      guestId: this.generateSecureGuestId(),
-      createdAt: now,
-      expiresAt: now + GUEST_SESSION_TTL_MS,
-      guestAccepted: false
-    };
-  }
-
-  /**
-   * Backwards-compatible helper returning the active persistent guest ID
-   */
-  loadOrCreateGuestId() {
-    this.guestSession = this.loadOrCreateGuestSession();
-    this.guestId = this.guestSession.guestId;
-    return this.guestId;
-  }
-
-  /**
-   * Explicitly enters Guest Mode and persists the guest session acknowledgment
-   */
-  enterGuestMode() {
-    if (this.isAuthenticated()) {
-      return { success: true, isGuest: false, user: this.getCurrentUser() };
-    }
-    this.guestSession = this.loadOrCreateGuestSession();
-    this.guestSession.guestAccepted = true;
-    this.guestSession.expiresAt = Date.now() + GUEST_SESSION_TTL_MS;
-    this.guestId = this.guestSession.guestId;
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(GUEST_ID_KEY, this.guestId);
-        localStorage.setItem(GUEST_SESSION_KEY, JSON.stringify(this.guestSession));
       }
     } catch (e) {}
-    if (this.status === AUTH_STATUS.INITIALIZING) {
-      this.status = AUTH_STATUS.GUEST;
-    }
-    this.notifyListeners();
-    return { success: true, isGuest: true, user: this.getCurrentUser() };
-  }
-
-  isGuestSessionAccepted() {
-    return Boolean(this.guestSession && this.guestSession.guestAccepted);
+    return null;
   }
 
   _setSupabaseUser(user, session) {
@@ -347,17 +243,16 @@ class AuthService {
       };
     }
 
-    // Guest fallback
+    // Unauthenticated fallback (cannot play until Google Sign-In completes)
     return {
-      uid: this.guestId,
-      displayName: 'Guest Player',
+      uid: null,
+      displayName: 'Sign In Required',
       email: null,
       photoURL: null,
       isAnonymous: true,
       isGuest: true,
-      metadata: {
-        creationTime: new Date(this.guestSession?.createdAt || Date.now()).toISOString()
-      }
+      isAuthenticated: false,
+      metadata: {}
     };
   }
 

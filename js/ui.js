@@ -117,6 +117,14 @@ export class TetrisUI {
   }
 
   showScreen(screenName) {
+    if (screenName === 'game' && !Auth.isAuthenticated()) {
+      this.gameScreen?.classList.remove('active');
+      this.homeScreen?.classList.add('active');
+      this.updateHomeCard();
+      this.renderAuthModal();
+      this.openModal(this.authModal);
+      return false;
+    }
     if (screenName === 'home') {
       this.gameScreen?.classList.remove('active');
       this.homeScreen?.classList.add('active');
@@ -128,6 +136,7 @@ export class TetrisUI {
         window.history.pushState({ screen: 'game' }, '');
       }
     }
+    return true;
   }
 
   updateHomeCard() {
@@ -185,19 +194,6 @@ export class TetrisUI {
 
     if (this.homeAuthBtnText) {
       this.homeAuthBtnText.textContent = user.isGuest ? 'Sign In' : (user.displayName ? user.displayName.split(' ')[0] : 'Account');
-    }
-
-    const homeGuestBadge = document.getElementById('home-guest-badge');
-    const gameGuestBadge = document.getElementById('game-guest-badge');
-    const homeEntryPanel = document.getElementById('home-entry-panel');
-    if (homeGuestBadge) {
-      homeGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
-    }
-    if (gameGuestBadge) {
-      gameGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
-    }
-    if (homeEntryPanel) {
-      homeEntryPanel.style.display = (user.isGuest && !Auth.isGuestSessionAccepted()) ? 'grid' : 'none';
     }
   }
 
@@ -507,6 +503,9 @@ export class TetrisUI {
 
   closeModal(modalEl) {
     if (!modalEl) return;
+    if (modalEl === this.authModal && !Auth.isAuthenticated()) {
+      return;
+    }
     modalEl.classList.remove('active');
   }
 
@@ -906,6 +905,9 @@ export class TetrisUI {
 
   renderAuthModal() {
     const isAuthed = Auth.isAuthenticated();
+    if (this.authModal) {
+      this.authModal.setAttribute('data-auth-required', isAuthed ? 'false' : 'true');
+    }
     const guestView = document.getElementById('auth-view-guest');
     const userView = document.getElementById('auth-view-logged-in');
     const userPic = document.getElementById('auth-user-pic');
