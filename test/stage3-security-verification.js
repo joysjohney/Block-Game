@@ -112,14 +112,20 @@ await test('Migration 3 validates JSON types, integer regex/bounds, and timezone
   assert.ok(mig3.includes("INTERVAL '36 hours'"));
 });
 
-await test('Rollback script records exact disambiguated_game_session_id and checks collisions before updating', () => {
+await test('Rollback script records exact disambiguated_game_session_id, archives is_new_record, and restricts archives', () => {
   assert.ok(rollbackSql.includes('WHEN r.rn > 1 THEN (\'rb_\' || replace(r.id::TEXT, \'-\', \'\'))'));
   assert.ok(rollbackSql.includes('Collision detected: generated rb_<uuid> already exists'));
+  assert.ok(rollbackSql.includes('scores_rollback_is_new_record_archive'));
+  assert.ok(rollbackSql.includes('ENABLE ROW LEVEL SECURITY'));
 });
 
-await test('Forward recovery script restores daily history with partial unique index target', () => {
+await test('Forward recovery script restores daily history, is_new_record, private schema, RPCs, and grants', () => {
   assert.ok(recoverSql.includes("ON CONFLICT (user_id, challenge_date) WHERE mode = 'daily' DO UPDATE"));
   assert.ok(recoverSql.includes('SET game_session_id = a.original_game_session_id'));
+  assert.ok(recoverSql.includes('FROM public.scores_rollback_is_new_record_archive r'));
+  assert.ok(recoverSql.includes('CREATE OR REPLACE FUNCTION public.submit_live_score'));
+  assert.ok(recoverSql.includes('CREATE OR REPLACE FUNCTION public.submit_offline_batch'));
+  assert.ok(recoverSql.includes('GRANT EXECUTE ON FUNCTION public.submit_offline_batch(JSONB, UUID) TO authenticated, service_role'));
 });
 
 // ------------------------------------------------------------------------------
@@ -130,10 +136,12 @@ console.log('\nSection 2: Edge Functions Verification');
 const submitScoreTs = fs.readFileSync(path.join(rootDir, 'supabase/functions/submit-score/index.ts'), 'utf8');
 const getLbTs = fs.readFileSync(path.join(rootDir, 'supabase/functions/get-leaderboard/index.ts'), 'utf8');
 
-await test('submit-score Edge Function delegates to submit_live_score and submit_offline_batch RPCs', () => {
+await test('submit-score Edge Function delegates to RPCs and uses consistent errorResponse contract', () => {
   assert.ok(submitScoreTs.includes('.rpc("submit_offline_batch"'));
   assert.ok(submitScoreTs.includes('.rpc("submit_live_score"'));
   assert.ok(submitScoreTs.includes('MAX_BATCH_SIZE = 20'));
+  assert.ok(submitScoreTs.includes('function errorResponse('));
+  assert.ok(submitScoreTs.includes('payload.batchResults = []'));
   assert.ok(submitScoreTs.includes('413'));
   assert.ok(submitScoreTs.includes('502'));
 });

@@ -21,6 +21,26 @@ function jsonResponse(payload: Record<string, unknown>, status: number) {
   });
 }
 
+function errorResponse(
+  status: number,
+  errorCode: string,
+  error: string,
+  isBatch = false,
+  extra: Record<string, unknown> = {}
+) {
+  const payload: Record<string, unknown> = {
+    status,
+    success: false,
+    errorCode,
+    error,
+    ...extra
+  };
+  if (isBatch) {
+    payload.batchResults = [];
+  }
+  return jsonResponse(payload, status);
+}
+
 function mapRpcStatus(rpcData: any): number {
   const s = Number(rpcData?.status);
   if ([200, 400, 401, 403, 413, 429, 500].includes(s)) return s;
@@ -33,9 +53,10 @@ serve(async (req) => {
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return errorResponse(405, "METHOD_NOT_ALLOWED", "Method not allowed");
   }
 
+  let isBatchRequest = false;
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
@@ -43,9 +64,11 @@ serve(async (req) => {
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return jsonResponse({
-        error: "Authentication required for global online score submission. Please sign in with Google."
-      }, 401);
+      return errorResponse(
+        401,
+        "UNAUTHORIZED",
+        "Authentication required for global online score submission. Please sign in with Google."
+      );
     }
 
     const clientAuth = createClient(supabaseUrl, supabaseAnonKey, {
@@ -54,26 +77,27 @@ serve(async (req) => {
     const { data: { user }, error: userError } = await clientAuth.auth.getUser();
 
     if (userError || !user) {
-      return jsonResponse({ error: "Invalid or expired authentication token" }, 401);
+      return errorResponse(401, "UNAUTHORIZED", "Invalid or expired authentication token");
     }
 
     let body: any;
     try {
       body = await req.json();
     } catch {
-      return jsonResponse({ error: "Malformed JSON request body" }, 400);
+      return errorResponse(400, "MALFORMED_JSON", "Malformed JSON request body");
     }
 
     const adminClient = createClient(supabaseUrl, supabaseServiceKey);
 
     // Offline Batch Submission Path
     if (Array.isArray(body) || Array.isArray(body?.batch)) {
+      isBatchRequest = true;
       const batch = Array.isArray(body) ? body : body.batch;
       if (batch.length < 1) {
-        return jsonResponse({ error: "Batch size must be between 1 and 20 games." }, 400);
+        return errorResponse(400, "ENVELOPE_INVALID", "Batch size must be between 1 and 20 games.", true);
       }
       if (batch.length > MAX_BATCH_SIZE) {
-        return jsonResponse({ error: `Batch size exceeds maximum of ${MAX_BATCH_SIZE} games.` }, 413);
+        return errorResponse(413, "PAYLOAD_TOO_LARGE", `Batch size exceeds maximum of ${MAX_BATCH_SIZE} games.`, true);
       }
 
       const { data: rpcData, error: rpcError } = await adminClient.rpc("submit_offline_batch", {
@@ -82,10 +106,9 @@ serve(async (req) => {
       });
 
       if (rpcError || !rpcData) {
-        return jsonResponse({
-          error: "Backend batch RPC execution failed",
+        return errorResponse(502, "RPC_EXECUTION_FAILED", "Backend batch RPC execution failed", true, {
           message: rpcError?.message || "Unknown RPC error"
-        }, 502);
+        });
       }
 
       const httpStatus = mapRpcStatus(rpcData);
@@ -93,7 +116,7 @@ serve(async (req) => {
     }
 
     if (!body || typeof body !== "object") {
-      return jsonResponse({ error: "Request body must be a JSON object or batch array" }, 400);
+      return errorResponse(400, "ENVELOPE_INVALID", "Request body must be a JSON object or batch array");
     }
 
     // Single Live Submission Path
@@ -109,16 +132,16 @@ serve(async (req) => {
     } = body;
 
     if (typeof mode !== "string" || !ALLOWED_MODES.includes(mode)) {
-      return jsonResponse({ error: `Invalid game mode: ${String(mode)}` }, 400);
+      return errorResponse(400, "INVALID_MODE", `Invalid game mode: ${String(mode)}`);
     }
 
     if (typeof gameSessionId !== "string" || !SESSION_ID_REGEX.test(gameSessionId)) {
-      return jsonResponse({ error: "Valid gameSessionId is required for submission integrity" }, 400);
+      return errorResponse(400, "INVALID_SESSION_ID", "Valid gameSessionId is required for submission integrity");
     }
 
     for (const [key, val] of Object.entries({ score, lines, level, durationMs, piecesPlaced })) {
       if (typeof val !== "number" || !Number.isInteger(val)) {
-        return jsonResponse({ error: `${key} must be a valid integer` }, 400);
+        return errorResponse(400, "INVALID_METRIC", `${key} must be a valid integer`);
       }
     }
 
@@ -135,18 +158,19 @@ serve(async (req) => {
     });
 
     if (rpcError || !rpcData) {
-      return jsonResponse({
-        error: "Backend score RPC execution failed",
+      return errorResponse(502, "RPC_EXECUTION_FAILED", "Backend score RPC execution failed", false, {
         message: rpcError?.message || "Unknown RPC error"
-      }, 502);
+      });
     }
 
     const httpStatus = mapRpcStatus(rpcData);
     if (httpStatus === 200) {
       return jsonResponse({ ...rpcData, verified: true }, 200);
     }
-    return jsonResponse(rpcData, httpStatus);
+    return jsonResponse({ success: false, ...rpcData }, httpStatus);
   } catch (err: any) {
-    return jsonResponse({ error: "Internal server error", message: err?.message || "Unknown error" }, 500);
+    return errorResponse(500, "INTERNAL_SERVER_ERROR", "Internal server error", isBatchRequest, {
+      message: err?.message || "Unknown error"
+    });
   }
 });

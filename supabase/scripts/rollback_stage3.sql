@@ -12,11 +12,24 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'scores_rollback_conflicts_archive') THEN
         RAISE EXCEPTION 'Archive table scores_rollback_conflicts_archive already exists.';
     END IF;
+    IF EXISTS (SELECT 1 FROM pg_tables WHERE schemaname = 'public' AND tablename = 'scores_rollback_is_new_record_archive') THEN
+        RAISE EXCEPTION 'Archive table scores_rollback_is_new_record_archive already exists.';
+    END IF;
 END $$;
 
--- 1. Archive daily leaderboard for historical reference
+-- 1. Archive daily leaderboard for historical reference (restricted from anon/authenticated)
 CREATE TABLE public.leaderboard_daily_history_archive AS
 SELECT * FROM public.leaderboard_entries WHERE mode = 'daily';
+
+ALTER TABLE public.leaderboard_daily_history_archive ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.leaderboard_daily_history_archive FROM PUBLIC, anon, authenticated;
+
+-- 1b. Archive is_new_record for ALL scores rows before dropping the column
+CREATE TABLE public.scores_rollback_is_new_record_archive AS
+SELECT id, is_new_record FROM public.scores;
+
+ALTER TABLE public.scores_rollback_is_new_record_archive ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.scores_rollback_is_new_record_archive FROM PUBLIC, anon, authenticated;
 
 -- 2. Archive conflicting score rows (sharing a duplicate game_session_id across users)
 --    Capturing exact post-rollback disambiguated_game_session_id for rn > 1 and retained id for rn = 1.
@@ -48,6 +61,9 @@ SELECT
     r.created_at
 FROM ranked r
 WHERE r.grp_count > 1;
+
+ALTER TABLE public.scores_rollback_conflicts_archive ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.scores_rollback_conflicts_archive FROM PUBLIC, anon, authenticated;
 
 -- 3. Abort if any generated disambiguated_game_session_id collides with an existing row
 DO $$
