@@ -186,6 +186,19 @@ export class TetrisUI {
     if (this.homeAuthBtnText) {
       this.homeAuthBtnText.textContent = user.isGuest ? 'Sign In' : (user.displayName ? user.displayName.split(' ')[0] : 'Account');
     }
+
+    const homeGuestBadge = document.getElementById('home-guest-badge');
+    const gameGuestBadge = document.getElementById('game-guest-badge');
+    const homeEntryPanel = document.getElementById('home-entry-panel');
+    if (homeGuestBadge) {
+      homeGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
+    }
+    if (gameGuestBadge) {
+      gameGuestBadge.style.display = user.isGuest ? 'inline-flex' : 'none';
+    }
+    if (homeEntryPanel) {
+      homeEntryPanel.style.display = (user.isGuest && !Auth.isGuestSessionAccepted()) ? 'grid' : 'none';
+    }
   }
 
   createBoardCells() {

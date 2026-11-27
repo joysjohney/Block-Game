@@ -188,8 +188,8 @@ class ProfileService {
 
     const migrationKey = `bpb_migrated_${user.uid}`;
     try {
-      if (localStorage.getItem(migrationKey)) {
-        console.log('[Migration] Guest migration already performed locally for user:', user.uid);
+      if (localStorage.getItem(migrationKey) === 'true') {
+        return { success: true, alreadyMigrated: true };
       }
     } catch (e) {}
 

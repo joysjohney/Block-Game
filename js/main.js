@@ -9,7 +9,7 @@ import { TetrisGameEngine, GAME_MODES } from './game.js';
 import { FX } from './animations.js';
 import { Audio } from './audio.js';
 import { Storage } from './storage.js';
-import { Auth } from './auth-service.js';
+import { Auth, AUTH_STATUS } from './auth-service.js';
 import { ProfileEngine } from './profile-service.js';
 import { LeaderboardAPI } from './leaderboard-api.js';
 
@@ -80,8 +80,12 @@ function initApp() {
 
   // Initialize Supabase Authentication & Profile Listeners
   Auth.init();
-  Auth.onAuthStateChanged((user, status) => {
+  Auth.onAuthStateChanged(async (user, status) => {
     ui.updateHomeCard();
+    if (status === AUTH_STATUS.AUTHENTICATED && user && !user.isGuest) {
+      await ProfileEngine.migrateGuestToGoogleAccount(user);
+      await LeaderboardAPI.syncOfflineQueue();
+    }
     if (ui.profileModal.classList.contains('active')) {
       ui.renderProfile();
     }
@@ -137,6 +141,21 @@ function initApp() {
     Audio.playClick();
     ui.openModal(ui.profileModal);
     await ui.renderProfile();
+  });
+
+  // Home Screen: Entry Choice Panel (Continue with Google / Play as Guest)
+  const btnEntryGoogle = document.getElementById('btn-entry-google');
+  btnEntryGoogle?.addEventListener('click', () => {
+    Audio.playClick();
+    ui.renderAuthModal();
+    ui.openModal(ui.authModal);
+  });
+
+  const btnEntryGuest = document.getElementById('btn-entry-guest');
+  btnEntryGuest?.addEventListener('click', () => {
+    Audio.playClick();
+    Auth.enterGuestMode();
+    ui.updateHomeCard();
   });
 
   // Home Screen: Header Google Auth Button
@@ -488,6 +507,15 @@ function initApp() {
         errBanner.style.display = 'block';
       }
     }
+  });
+
+  // Auth Modal: Play as Guest Button
+  const btnModalPlayGuest = document.getElementById('btn-modal-play-guest');
+  btnModalPlayGuest?.addEventListener('click', () => {
+    Audio.playClick();
+    Auth.enterGuestMode();
+    ui.updateHomeCard();
+    ui.closeModal(ui.authModal);
   });
 
   // Auth Modal: Sign Out Button
