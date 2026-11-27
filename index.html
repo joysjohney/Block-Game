@@ -7,6 +7,7 @@
   <meta name="description" content="A world-class, premium falling-block arcade puzzle game featuring multiple modes, 7 standard tetrominoes, SRS wall kicks, T-Spins, custom themes, and synthesized Web Audio.">
   <meta name="theme-color" content="#11182B">
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="manifest" href="manifest.json">
   
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -128,23 +129,28 @@
     <section id="game-screen" class="screen">
       <!-- Game Header -->
       <header class="game-header">
-        <div id="header-brand" class="header-brand" title="Return to Menu">
-          <svg viewBox="0 0 24 24" fill="none">
-            <rect x="2" y="2" width="9" height="9" rx="2" fill="#438CFF"/>
-            <rect x="13" y="2" width="9" height="9" rx="2" fill="#FFD45C"/>
-            <rect x="2" y="13" width="9" height="9" rx="2" fill="#FF657A"/>
-            <rect x="13" y="13" width="9" height="9" rx="2" fill="#42D6AE"/>
-          </svg>
-          <span id="hud-mode-badge" class="hud-mode-pill">CLASSIC</span>
-        </div>
+        <div class="header-status-group">
+          <div id="header-brand" class="header-brand" title="Return to Menu">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="9" height="9" rx="2" fill="#438CFF"/>
+              <rect x="13" y="2" width="9" height="9" rx="2" fill="#FFD45C"/>
+              <rect x="2" y="13" width="9" height="9" rx="2" fill="#FF657A"/>
+              <rect x="13" y="13" width="9" height="9" rx="2" fill="#42D6AE"/>
+            </svg>
+            <span id="hud-mode-badge" class="hud-mode-pill">CLASSIC</span>
+          </div>
 
-        <!-- Mode Specific Timer / Target HUD Pill -->
-        <div id="hud-timer-container" class="hud-timer-container">
-          <span id="hud-timer-icon" class="hud-timer-icon">⏱️</span>
-          <span id="hud-timer-val" class="hud-timer-val">00:00</span>
+          <!-- Mode Specific Timer / Target HUD Pill -->
+          <div id="hud-timer-container" class="hud-timer-container">
+            <span id="hud-timer-icon" class="hud-timer-icon">⏱️</span>
+            <span id="hud-timer-val" class="hud-timer-val">00:00</span>
+          </div>
         </div>
 
         <div class="header-controls">
+          <button id="btn-game-home" class="btn-icon" aria-label="Home" title="Return to Home">
+            <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          </button>
           <button id="btn-sound-toggle" class="btn-icon" aria-label="Toggle Sound" title="Sound On/Off">
             <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
             <svg id="icon-sound-off" style="display:none;" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27l4.73 4.73H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
@@ -152,6 +158,9 @@
           <button id="btn-music-toggle" class="btn-icon" aria-label="Toggle BGM" title="Music On/Off">
             <svg id="icon-music-on" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
             <svg id="icon-music-off" style="display:none;" viewBox="0 0 24 24"><path d="M4.27 3L3 4.27l9 9v.28c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4v-1.73l4.27 4.27 1.27-1.27L4.27 3zM14 7h4V3h-6v4.73l2 2V7z"/></svg>
+          </button>
+          <button id="btn-restart" class="btn-icon" aria-label="Restart Game" title="Restart Round">
+            <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
           </button>
           <button id="btn-game-pause" class="btn-icon" aria-label="Pause" title="Pause Game (P / Esc)">
             <svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
@@ -180,20 +189,8 @@
         </div>
       </div>
 
-      <!-- Main Tetris Playfield Layout with Previews -->
+      <!-- Main Tetris Playfield Layout with Horizontally Centered Board -->
       <div class="tetris-playfield-container">
-        
-        <!-- Left Side Panel: Hold Piece -->
-        <aside class="side-panel side-left">
-          <div class="preview-box">
-            <span class="preview-title">HOLD</span>
-            <div id="preview-hold" class="mini-grid">
-              <!-- 4x4 Mini Grid Cells -->
-            </div>
-            <span class="preview-hint">C / ⇄</span>
-          </div>
-        </aside>
-
         <!-- Center: 10x20 Game Board -->
         <main class="board-container">
           <div id="board-wrapper" class="board-wrapper">
@@ -202,21 +199,43 @@
             </div>
           </div>
         </main>
+      </div>
 
-        <!-- Right Side Panel: Next Queue (Shows up to 3 upcoming pieces) -->
-        <aside class="side-panel side-right">
-          <div class="preview-box next-queue-box">
-            <span class="preview-title">NEXT</span>
-            <div id="preview-next-1" class="mini-grid">
-              <!-- Next piece 1 -->
-            </div>
-            <div class="next-subqueue">
-              <div id="preview-next-2" class="mini-grid mini-sub"></div>
-              <div id="preview-next-3" class="mini-grid mini-sub"></div>
-            </div>
+      <!-- Fixed, Visually Balanced Bottom Block Trays Area -->
+      <div id="bottom-trays-container" class="bottom-trays-container">
+        <!-- Tray 1: Hold Piece Slot -->
+        <div id="tray-hold" class="tray-slot tray-hold" title="Hold Piece (Tap or C / Shift)">
+          <div class="tray-header">
+            <span class="tray-label">HOLD</span>
+            <span class="tray-sub">⇄</span>
           </div>
-        </aside>
+          <div id="preview-hold" class="mini-grid">
+            <!-- 4x4 Mini Grid Cells -->
+          </div>
+        </div>
 
+        <!-- Tray 2: Next Primary Piece -->
+        <div id="tray-next" class="tray-slot tray-next" title="Next Piece">
+          <div class="tray-header">
+            <span class="tray-label">NEXT</span>
+            <span class="tray-sub">1st</span>
+          </div>
+          <div id="preview-next-1" class="mini-grid">
+            <!-- Next piece 1 -->
+          </div>
+        </div>
+
+        <!-- Tray 3: Upcoming Queue (+2 pieces) -->
+        <div id="tray-upcoming" class="tray-slot tray-upcoming" title="Upcoming Queue">
+          <div class="tray-header">
+            <span class="tray-label">QUEUE</span>
+            <span class="tray-sub">+2</span>
+          </div>
+          <div class="tray-subqueue-wrapper">
+            <div id="preview-next-2" class="mini-grid mini-sub"></div>
+            <div id="preview-next-3" class="mini-grid mini-sub"></div>
+          </div>
+        </div>
       </div>
 
       <!-- On-Screen Mobile Controller Controls -->
@@ -246,11 +265,8 @@
         </div>
       </div>
 
-      <!-- Bottom Controls -->
-      <footer class="game-bottom">
-        <button id="btn-restart" class="btn-icon" aria-label="Restart Game" title="Restart Round">
-          <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-        </button>
+      <!-- Bottom Secondary Navigation (Available during active play or via Pause Menu) -->
+      <footer class="game-bottom" style="display: none;">
         <button id="btn-bottom-modes" class="btn-icon" aria-label="Change Mode" title="Change Mode">
           <svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
         </button>
@@ -362,6 +378,32 @@
             </button>
             <button id="btn-pause-modes" class="btn-secondary" style="width: 100%;">
               Change Mode
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leave Game Confirmation Modal -->
+    <div id="modal-leave-game" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            Leave Game?
+          </h3>
+          <button class="btn-icon" data-close-modal aria-label="Close">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" style="text-align: center; padding: 24px;">
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 22px;">Your current game progress may be lost. Do you want to return home?</p>
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <button id="btn-leave-resume" class="btn-primary" style="width: 100%;">
+              Resume Game
+            </button>
+            <button id="btn-leave-confirm" class="btn-secondary" style="width: 100%;">
+              Exit to Home
             </button>
           </div>
         </div>

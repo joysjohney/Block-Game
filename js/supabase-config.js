@@ -12,8 +12,8 @@
  */
 
 const DEFAULT_CONFIG = {
-  supabaseUrl: "https://YOUR_PROJECT_ID.supabase.co",
-  supabaseAnonKey: "YOUR_SUPABASE_ANON_KEY"
+  supabaseUrl: "https://qaqjfcmifxxsbwarismi.supabase.co",
+  supabaseAnonKey: "sb_publishable_DumniRB-u7ZBeDstE4VBSg_pLco16Nl"
 };
 
 export const SUPABASE_CONFIG = (typeof window !== 'undefined' && window.__SUPABASE_CONFIG__)

@@ -48,6 +48,7 @@ export class TetrisUI {
 
     // Modals
     this.pauseModal = document.getElementById('modal-pause');
+    this.leaveGameModal = document.getElementById('modal-leave-game');
     this.gameOverModal = document.getElementById('modal-game-over');
     this.modesModal = document.getElementById('modal-modes');
     this.settingsModal = document.getElementById('modal-settings');
@@ -123,6 +124,9 @@ export class TetrisUI {
     } else if (screenName === 'game') {
       this.homeScreen?.classList.remove('active');
       this.gameScreen?.classList.add('active');
+      if (typeof window !== 'undefined' && window.history && window.history.state?.screen !== 'game') {
+        window.history.pushState({ screen: 'game' }, '');
+      }
     }
   }
 
@@ -150,9 +154,26 @@ export class TetrisUI {
     }
 
     if (this.homeAvatarPill) {
-      if (user.photoURL) {
-        this.homeAvatarPill.innerHTML = `<img src="${user.photoURL}" alt="Avatar" class="avatar-img-pill">`;
-      } else {
+      let isValidPhoto = false;
+      if (user.photoURL && typeof user.photoURL === 'string') {
+        if (!user.photoURL.includes('"') && !user.photoURL.includes("'") && !user.photoURL.includes('<') && !user.photoURL.includes('>')) {
+          try {
+            const parsedUrl = new URL(user.photoURL);
+            if (parsedUrl.protocol === 'https:') {
+              const img = document.createElement('img');
+              img.className = 'avatar-img-pill';
+              img.src = user.photoURL;
+              img.alt = 'Avatar';
+              this.homeAvatarPill.textContent = '';
+              this.homeAvatarPill.appendChild(img);
+              isValidPhoto = true;
+            }
+          } catch {
+            // Invalid URL format, fall back to avatar emoji below
+          }
+        }
+      }
+      if (!isValidPhoto) {
         this.homeAvatarPill.textContent = settings.playerAvatar || '⚡';
       }
     }
@@ -564,7 +585,7 @@ export class TetrisUI {
       if (pinCard && (data.playerRank || data.playerEntry)) {
         pinCard.style.display = 'flex';
         if (pinRank) pinRank.textContent = `#${data.playerRank || '--'}`;
-        if (pinName) pinName.textContent = user.displayName || 'You';
+        if (pinName) pinName.textContent = user.displayName || (data.playerEntry && data.playerEntry.displayName) || 'You';
         if (pinScore && data.playerEntry) {
           pinScore.textContent = category === 'sprint'
             ? `${(data.playerEntry.timeMs / 1000).toFixed(1)}s`
@@ -577,40 +598,98 @@ export class TetrisUI {
       // Populate Global Entries
       data.entries.forEach((item, index) => {
         const li = document.createElement('li');
-        const isCurrentPlayer = user && user.uid === item.userId;
+        const isCurrentPlayer = !!(user && user.uid && user.uid === item.userId);
         li.className = `leaderboard-item ${isCurrentPlayer ? 'current-player' : ''}`;
 
-        let rankBadge = `<span class="rank-num">${item.rank || index + 1}</span>`;
-        if (index === 0) rankBadge = '<span class="rank-medal gold">🥇</span>';
-        else if (index === 1) rankBadge = '<span class="rank-medal silver">🥈</span>';
-        else if (index === 2) rankBadge = '<span class="rank-medal bronze">🥉</span>';
+        const lbLeft = document.createElement('div');
+        lbLeft.className = 'lb-left';
 
-        const avatarMarkup = item.photoURL
-          ? `<img src="${item.photoURL}" class="lb-avatar-img" alt="Avatar">`
-          : `<span class="lb-avatar-icon">${item.isGuest ? '⚡' : '👤'}</span>`;
-
-        let scoreDisplay = '';
-        if (category === 'sprint' && item.timeMs) {
-          scoreDisplay = `<span class="entry-score">${(item.timeMs / 1000).toFixed(1)}s</span>`;
+        // Rank Badge
+        const rankSpan = document.createElement('span');
+        if (index === 0) {
+          rankSpan.className = 'rank-medal gold';
+          rankSpan.textContent = '🥇';
+        } else if (index === 1) {
+          rankSpan.className = 'rank-medal silver';
+          rankSpan.textContent = '🥈';
+        } else if (index === 2) {
+          rankSpan.className = 'rank-medal bronze';
+          rankSpan.textContent = '🥉';
         } else {
-          scoreDisplay = `<span class="entry-score">${(item.score || 0).toLocaleString()} pts</span>`;
+          rankSpan.className = 'rank-num';
+          rankSpan.textContent = String(item.rank || index + 1);
+        }
+        lbLeft.appendChild(rankSpan);
+
+        // Avatar Container
+        const avatarContainer = document.createElement('div');
+        avatarContainer.className = 'avatar-container';
+        avatarContainer.style.width = '24px';
+        avatarContainer.style.height = '24px';
+
+        let isValidPhoto = false;
+        if (item.photoURL && typeof item.photoURL === 'string') {
+          // Reject attribute injection attempts containing quotes or HTML delimiters
+          if (!item.photoURL.includes('"') && !item.photoURL.includes("'") && !item.photoURL.includes('<') && !item.photoURL.includes('>')) {
+            try {
+              const parsedUrl = new URL(item.photoURL);
+              if (parsedUrl.protocol === 'https:') {
+                const img = document.createElement('img');
+                img.className = 'lb-avatar-img';
+                img.src = item.photoURL;
+                img.alt = 'Avatar';
+                avatarContainer.appendChild(img);
+                isValidPhoto = true;
+              }
+            } catch {
+              isValidPhoto = false;
+            }
+          }
         }
 
-        const dateStr = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : '';
+        if (!isValidPhoto) {
+          const fallbackIcon = document.createElement('span');
+          fallbackIcon.className = 'lb-avatar-icon';
+          fallbackIcon.textContent = item.isGuest ? '⚡' : '👤';
+          avatarContainer.appendChild(fallbackIcon);
+        }
+        lbLeft.appendChild(avatarContainer);
 
-        li.innerHTML = `
-          <div class="lb-left">
-            ${rankBadge}
-            <div class="avatar-container" style="width: 24px; height: 24px;">
-              ${avatarMarkup}
-            </div>
-            <div class="lb-user">
-              <span class="user-name">${item.displayName || 'Player'} ${isCurrentPlayer ? '<span class="user-you-tag">YOU</span>' : ''}</span>
-              <span class="user-date">${dateStr}</span>
-            </div>
-          </div>
-          ${scoreDisplay}
-        `;
+        // User info (Name & Date)
+        const lbUser = document.createElement('div');
+        lbUser.className = 'lb-user';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'user-name';
+        nameSpan.textContent = item.displayName || 'Player';
+
+        if (isCurrentPlayer) {
+          nameSpan.appendChild(document.createTextNode(' '));
+          const youTag = document.createElement('span');
+          youTag.className = 'user-you-tag';
+          youTag.textContent = 'YOU';
+          nameSpan.appendChild(youTag);
+        }
+        lbUser.appendChild(nameSpan);
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'user-date';
+        dateSpan.textContent = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : '';
+        lbUser.appendChild(dateSpan);
+
+        lbLeft.appendChild(lbUser);
+        li.appendChild(lbLeft);
+
+        // Score display
+        const scoreSpan = document.createElement('span');
+        scoreSpan.className = 'entry-score';
+        if (category === 'sprint' && item.timeMs) {
+          scoreSpan.textContent = `${(item.timeMs / 1000).toFixed(1)}s`;
+        } else {
+          scoreSpan.textContent = `${(item.score || 0).toLocaleString()} pts`;
+        }
+        li.appendChild(scoreSpan);
+
         listEl.appendChild(li);
       });
 
@@ -635,29 +714,51 @@ export class TetrisUI {
         const li = document.createElement('li');
         li.className = 'leaderboard-item';
 
-        let rankBadge = `<span class="rank-num">${index + 1}</span>`;
-        if (index === 0) rankBadge = '<span class="rank-medal gold">🥇</span>';
-        else if (index === 1) rankBadge = '<span class="rank-medal silver">🥈</span>';
-        else if (index === 2) rankBadge = '<span class="rank-medal bronze">🥉</span>';
+        const lbLeft = document.createElement('div');
+        lbLeft.className = 'lb-left';
 
-        let scoreDisplay = '';
+        const rankSpan = document.createElement('span');
+        if (index === 0) {
+          rankSpan.className = 'rank-medal gold';
+          rankSpan.textContent = '🥇';
+        } else if (index === 1) {
+          rankSpan.className = 'rank-medal silver';
+          rankSpan.textContent = '🥈';
+        } else if (index === 2) {
+          rankSpan.className = 'rank-medal bronze';
+          rankSpan.textContent = '🥉';
+        } else {
+          rankSpan.className = 'rank-num';
+          rankSpan.textContent = String(index + 1);
+        }
+        lbLeft.appendChild(rankSpan);
+
+        const lbUser = document.createElement('div');
+        lbUser.className = 'lb-user';
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'user-name';
+        nameSpan.textContent = item.name || 'Player';
+        lbUser.appendChild(nameSpan);
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'user-date';
+        dateSpan.textContent = item.date || '';
+        lbUser.appendChild(dateSpan);
+
+        lbLeft.appendChild(lbUser);
+        li.appendChild(lbLeft);
+
+        const scoreSpan = document.createElement('span');
+        scoreSpan.className = 'entry-score';
         if (category === 'sprint') {
           const sec = (item.timeMs / 1000).toFixed(1);
-          scoreDisplay = `<span class="entry-score">${sec}s</span>`;
+          scoreSpan.textContent = `${sec}s`;
         } else {
-          scoreDisplay = `<span class="entry-score">${item.score.toLocaleString()} pts</span>`;
+          scoreSpan.textContent = `${(item.score || 0).toLocaleString()} pts`;
         }
+        li.appendChild(scoreSpan);
 
-        li.innerHTML = `
-          <div class="lb-left">
-            ${rankBadge}
-            <div class="lb-user">
-              <span class="user-name">${item.name}</span>
-              <span class="user-date">${item.date}</span>
-            </div>
-          </div>
-          ${scoreDisplay}
-        `;
         listEl.appendChild(li);
       });
     }

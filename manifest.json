@@ -1,0 +1,23 @@
+{
+  "name": "Block Puzzle Blast",
+  "short_name": "Block Blast",
+  "description": "Premium arcade falling block puzzle game with SRS wall kicks, multiple game modes, and global leaderboards.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#11182B",
+  "theme_color": "#11182B",
+  "icons": [
+    {
+      "src": "assets/icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

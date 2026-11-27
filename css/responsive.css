@@ -1,159 +1,312 @@
 /* ==========================================================================
-   BLOCK PUZZLE BLAST - RESPONSIVE DESIGN & ADAPTIVE TETRIS LAYOUT
+   BLOCK PUZZLE BLAST - MOBILE & TABLET FIRST RESPONSIVE ARCHITECTURE
+   Priority Order:
+   1. Mobile Portrait (Highest Priority)
+   2. Mobile Landscape
+   3. Tablet Portrait
+   4. Tablet Landscape
+   5. Desktop
    ========================================================================== */
 
-/* Modern Mobile Safe Areas */
-@supports (padding-top: env(safe-area-inset-top)) {
-  #app-container {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
-  }
+/* --------------------------------------------------------------------------
+   1. iOS SAFE AREAS & VIEWPORT CONTAINMENT (ALL DEVICES)
+   -------------------------------------------------------------------------- */
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-overflow-scrolling: auto;
 }
 
-/* Medium Phones (Height <= 750px) */
-@media (max-height: 750px) {
-  #game-screen {
-    padding: 6px 10px 8px;
-  }
-
-  .score-dashboard {
-    margin-bottom: 6px;
-  }
-
-  .stat-card {
-    padding: 4px 6px;
-  }
-
-  .stat-value {
-    font-size: 1.2rem;
-  }
-
-  .board-wrapper {
-    width: 200px;
-    height: 400px;
-  }
-
-  .side-panel {
-    width: 54px;
-  }
-
-  .preview-box {
-    padding: 4px 2px;
-  }
-
-  .mini-grid {
-    width: 44px;
-    height: 44px;
-    grid-template-columns: repeat(4, 9.5px);
-    grid-template-rows: repeat(4, 9.5px);
-  }
-
-  .mini-cell {
-    width: 9.5px;
-    height: 9.5px;
-  }
-
-  .ctrl-btn {
-    width: 46px;
-    height: 46px;
-  }
-
-  .ctrl-btn svg {
-    width: 22px;
-    height: 22px;
-  }
+#app-container {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: 480px;
+  max-height: 100dvh;
+  margin: 0 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Small Smartphone Viewports (Height <= 680px, e.g. iPhone SE / Galaxy Mini) */
-@media (max-height: 680px) {
+#game-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 6px 10px 8px;
+}
+
+/* --------------------------------------------------------------------------
+   2. SMALL SMARTPHONES (Width <= 360px or Height <= 620px, e.g. 320x568 iPhone SE)
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 360px), (max-height: 620px) {
   #game-screen {
-    padding: 4px 8px 6px;
+    padding: 3px 6px 4px;
   }
 
-  .game-title {
-    font-size: 2rem;
+  .game-header {
+    margin-bottom: 2px;
   }
 
-  .home-blocks-showcase {
-    transform: scale(0.8);
-    margin: 4px 0;
-  }
-
-  .score-dashboard {
-    gap: 4px;
-    margin-bottom: 4px;
-  }
-
-  .stat-card {
-    padding: 3px 5px;
-    border-radius: var(--border-radius-sm);
-  }
-
-  .stat-label {
-    font-size: 0.58rem;
-  }
-
-  .stat-value {
-    font-size: 1.1rem;
-  }
-
-  .board-wrapper {
-    width: 170px;
-    height: 340px;
-    padding: 3px;
-  }
-
-  .side-panel {
-    width: 48px;
-  }
-
-  .mini-grid {
-    width: 38px;
-    height: 38px;
-    grid-template-columns: repeat(4, 8px);
-    grid-template-rows: repeat(4, 8px);
-  }
-
-  .mini-cell {
-    width: 8px;
-    height: 8px;
-  }
-
-  .mobile-controls-panel {
-    margin-top: 3px;
-    gap: 10px;
-  }
-
-  .ctrl-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--border-radius-md);
-  }
-
-  .ctrl-btn svg {
+  .header-brand svg {
     width: 20px;
     height: 20px;
   }
 
-  .ctrl-btn.action-hold {
+  .hud-mode-pill {
     font-size: 0.65rem;
+    padding: 2px 6px;
   }
 
-  .btn-icon {
-    width: 34px;
-    height: 34px;
+  .score-dashboard {
+    gap: 4px;
+    margin-bottom: 2px;
   }
 
-  .btn-icon svg {
+  .stat-card {
+    padding: 2px 4px;
+    border-radius: var(--border-radius-sm);
+  }
+
+  .stat-label {
+    font-size: 0.52rem;
+    letter-spacing: 0.5px;
+    margin-bottom: 0px;
+  }
+
+  .stat-value {
+    font-size: 1.05rem;
+    line-height: 1.05;
+  }
+
+  .board-wrapper {
+    --board-cell-size: 14.5px;
+    padding: 1px;
+    border-width: 2px;
+    border-radius: var(--border-radius-md);
+  }
+
+  .grid-board {
+    gap: 1px;
+  }
+
+  .bottom-trays-container {
+    gap: 4px;
+    margin: 2px auto 1px;
+    padding: 0 2px;
+  }
+
+  .tray-slot {
+    padding: 2px 3px;
+    min-height: 48px;
+    border-radius: var(--border-radius-sm);
+  }
+
+  .tray-label {
+    font-size: 0.54rem;
+  }
+
+  .tray-sub {
+    font-size: 0.5rem;
+  }
+
+  .mini-grid {
+    grid-template-columns: repeat(4, 7px);
+    grid-template-rows: repeat(4, 7px);
+    gap: 1px;
+    width: 31px;
+    height: 31px;
+  }
+
+  .mini-grid.mini-sub {
+    grid-template-columns: repeat(4, 5px);
+    grid-template-rows: repeat(4, 5px);
+    gap: 0.5px;
+    width: 21.5px;
+    height: 21.5px;
+  }
+
+  .mobile-controls-panel {
+    gap: 6px;
+    margin: 1px auto 0;
+    padding: 0 2px;
+  }
+
+  .ctrl-group {
+    gap: 4px;
+  }
+
+  .ctrl-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: var(--border-radius-sm);
+  }
+
+  .ctrl-btn svg {
     width: 18px;
     height: 18px;
   }
+
+  .ctrl-btn.action-hold {
+    font-size: 0.58rem;
+  }
+
+  .game-bottom {
+    gap: 10px;
+    margin-top: 1px;
+  }
+
+  .btn-icon {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+  }
+
+  .btn-icon svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .game-header .btn-icon {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .game-header .btn-icon svg {
+    width: 19px;
+    height: 19px;
+  }
 }
 
-/* Desktop Monitors & Laptops (Width > 600px) */
-@media (min-width: 600px) {
+/* Compact header status stack on narrow phones so 5x44px toolbar buttons never overlap */
+@media (max-width: 420px) {
+  .game-header {
+    gap: 4px;
+  }
+
+  .header-status-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .header-brand {
+    gap: 4px;
+  }
+
+  .header-brand svg {
+    display: none;
+  }
+
+  .hud-mode-pill {
+    font-size: 0.62rem;
+    padding: 2px 6px;
+  }
+
+  .hud-timer-container {
+    padding: 1px 6px;
+    font-size: 0.72rem;
+  }
+
+  .header-controls {
+    gap: 2px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. STANDARD & MODERN SMARTPHONES (361px - 480px, Height 621px - 860px)
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 361px) and (max-width: 480px) and (min-height: 621px) {
+  #game-screen {
+    padding: 6px 10px 8px;
+  }
+
+  .board-wrapper {
+    --board-cell-size: clamp(15px, min(calc((100vw - 32px) / 10), calc((100dvh - 330px) / 20)), 21px);
+  }
+}
+
+/* Tall Modern Phones (Height >= 860px, e.g. iPhone 14/15/16 Pro Max, Pixel 8) */
+@media (min-height: 860px) and (max-width: 480px) {
+  #game-screen {
+    padding: 10px 14px 14px;
+  }
+
+  .score-dashboard {
+    margin-bottom: 8px;
+  }
+
+  .board-wrapper {
+    --board-cell-size: 26px;
+  }
+
+  .bottom-trays-container {
+    margin: 6px auto 4px;
+  }
+
+  .tray-slot {
+    min-height: 62px;
+    padding: 5px 8px;
+  }
+
+  .mini-grid {
+    grid-template-columns: repeat(4, 9.5px);
+    grid-template-rows: repeat(4, 9.5px);
+    gap: 1.5px;
+    width: 42.5px;
+    height: 42.5px;
+  }
+
+  .mini-grid.mini-sub {
+    grid-template-columns: repeat(4, 7px);
+    grid-template-rows: repeat(4, 7px);
+    gap: 1px;
+    width: 31px;
+    height: 31px;
+  }
+
+  .mobile-controls-panel {
+    margin-top: 6px;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. TABLETS PORTRAIT (Width 600px - 1024px, Portrait)
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 600px) and (orientation: portrait) {
   body {
     background-color: #0A0E1A;
     background-image: radial-gradient(circle at 50% 30%, #151E33 0%, #0A0E1A 100%);
@@ -175,144 +328,525 @@
   }
 
   #app-container {
+    max-width: 620px;
+    max-height: 98dvh;
     border-radius: var(--border-radius-xl);
     border: 1px solid var(--surface-border);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    height: 96vh;
-    max-width: 520px;
-  }
-
-  .board-wrapper {
-    width: 240px;
-    height: 480px;
-  }
-
-  .side-panel {
-    width: 72px;
-  }
-
-  .preview-box {
-    padding: 8px 6px;
-  }
-
-  .mini-grid {
-    width: 56px;
-    height: 56px;
-    grid-template-columns: repeat(4, 12px);
-    grid-template-rows: repeat(4, 12px);
-  }
-
-  .mini-cell {
-    width: 12px;
-    height: 12px;
-  }
-}
-
-/* Landscape Mode on Phones */
-@media (max-height: 540px) and (orientation: landscape) {
-  #app-container {
-    max-width: 720px;
-    height: 100vh;
   }
 
   #game-screen {
-    padding: 4px 12px;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-around;
-    align-items: center;
-  }
-
-  .game-header {
-    width: 100%;
-    margin-bottom: 2px;
+    padding: 12px 20px 14px;
   }
 
   .score-dashboard {
-    width: 200px;
-    grid-template-columns: repeat(2, 1fr);
-    margin-bottom: 0;
-    gap: 4px;
+    max-width: 520px;
+    gap: 8px;
+    margin-bottom: 8px;
   }
 
-  .tetris-playfield-container {
-    margin: 0;
-    gap: 8px;
+  .stat-card {
+    padding: 6px 10px;
+  }
+
+  .stat-label {
+    font-size: 0.68rem;
+  }
+
+  .stat-value {
+    font-size: 1.45rem;
   }
 
   .board-wrapper {
-    width: 160px;
-    height: 320px;
+    --board-cell-size: clamp(20px, min(calc((100vw - 80px) / 10), calc((100dvh - 390px) / 20)), 30px);
+    border-width: 3px;
     padding: 3px;
   }
 
-  .side-panel {
-    width: 48px;
+  .bottom-trays-container {
+    max-width: 520px;
+    gap: 10px;
+    margin: 8px auto 4px;
+  }
+
+  .tray-slot {
+    min-height: 68px;
+    padding: 6px 10px;
+  }
+
+  .tray-label {
+    font-size: 0.7rem;
   }
 
   .mini-grid {
-    width: 38px;
-    height: 38px;
-    grid-template-columns: repeat(4, 8px);
-    grid-template-rows: repeat(4, 8px);
+    grid-template-columns: repeat(4, 11px);
+    grid-template-rows: repeat(4, 11px);
+    gap: 1.5px;
+    width: 48.5px;
+    height: 48.5px;
   }
 
-  .mini-cell {
-    width: 8px;
-    height: 8px;
+  .mini-grid.mini-sub {
+    grid-template-columns: repeat(4, 8px);
+    grid-template-rows: repeat(4, 8px);
+    gap: 1px;
+    width: 35px;
+    height: 35px;
   }
 
   .mobile-controls-panel {
-    width: 180px;
-    flex-direction: column;
-    margin: 0;
-    gap: 6px;
-  }
-
-  .ctrl-group {
-    gap: 6px;
+    max-width: 520px;
+    gap: 14px;
+    margin-top: 6px;
   }
 
   .ctrl-btn {
-    width: 38px;
-    height: 38px;
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    min-height: 52px;
   }
 
-  .game-bottom {
-    display: none; /* Accessible from header */
+  .ctrl-btn svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .btn-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
   }
 }
 
-/* Mobile Profile & Leaderboard Refinements */
-@media (max-width: 480px) {
-  .profile-hero-card {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+/* --------------------------------------------------------------------------
+   5. TABLET LANDSCAPE & DESKTOP (Width >= 960px and Orientation: Landscape)
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 960px) and (orientation: landscape) {
+  body {
+    background-color: #0A0E1A;
+    background-image: radial-gradient(circle at 50% 30%, #151E33 0%, #0A0E1A 100%);
   }
 
-  .profile-hero-right {
+  [data-theme="light"] body {
+    background-color: #E6EAF5;
+    background-image: radial-gradient(circle at 50% 30%, #F5F7FF 0%, #D8DFEE 100%);
+  }
+
+  [data-theme="synthwave"] body {
+    background-color: #0B0418;
+    background-image: radial-gradient(circle at 50% 30%, #22123B 0%, #0B0418 100%);
+  }
+
+  [data-theme="gameboy"] body {
+    background-color: #6F7855;
+    background-image: radial-gradient(circle at 50% 30%, #8B956D 0%, #5B6344 100%);
+  }
+
+  #app-container {
+    max-width: 960px;
+    max-height: 94dvh;
+    border-radius: var(--border-radius-xl);
+    border: 1px solid var(--surface-border);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  #game-screen {
+    padding: 12px 20px;
+    display: grid;
+    grid-template-columns: 200px 1fr 200px;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "header    header  header"
+      "leftside  center  rightside"
+      "bottom    center  rightside";
+    gap: 8px 16px;
+    align-items: center;
+    box-sizing: border-box;
+  }
+
+  .game-header {
+    grid-area: header;
+    margin-bottom: 0;
+  }
+
+  .score-dashboard {
+    grid-area: leftside;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    margin-bottom: 0;
+  }
+
+  .stat-card {
+    padding: 8px 10px;
     width: 100%;
   }
 
-  .profile-rank-card {
+  .tetris-playfield-container {
+    grid-area: center;
+    margin: 0;
+    height: 100%;
+  }
+
+  .board-wrapper {
+    --board-cell-size: clamp(20px, calc((100dvh - 200px) / 20), 32px);
+    max-height: calc(100dvh - 180px);
+  }
+
+  .bottom-trays-container {
+    grid-area: rightside;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 200px;
+    margin: 0;
+    gap: 10px;
+  }
+
+  .tray-slot {
+    min-height: 70px;
+    width: 100%;
+  }
+
+  .mobile-controls-panel {
+    display: none; /* Keyboard primary on desktop/landscape tablet */
+  }
+
+  .game-bottom {
+    grid-area: bottom;
+    justify-content: flex-start;
+    margin-top: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. MOBILE LANDSCAPE (Phones in Landscape: Height <= 540px)
+   -------------------------------------------------------------------------- */
+
+@media (max-height: 540px) and (orientation: landscape) {
+  #app-container {
+    max-width: 100%;
+    max-height: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+
+  #game-screen {
+    padding: 4px 10px;
+    display: flex;
     flex-direction: row;
+    flex-wrap: nowrap;
     justify-content: space-between;
-    width: 100%;
+    align-items: center;
+    gap: 8px;
   }
 
-  .profile-account-strip {
+  .game-header {
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .btn-google-auth-sm {
-    width: 100%;
+    align-items: center;
     justify-content: center;
+    width: 48px;
+    margin-bottom: 0;
+    flex-shrink: 0;
   }
 
-  .leaderboard-tabs {
-    overflow-x: auto;
-    padding-bottom: 4px;
+  .game-header .header-status-group {
+    display: none;
+  }
+
+  .game-header .header-controls {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #btn-sound-toggle,
+  #btn-music-toggle,
+  #btn-restart {
+    display: none;
+  }
+
+  .score-dashboard {
+    display: flex;
+    flex-direction: column;
+    width: 90px;
+    gap: 3px;
+    margin-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  .stat-card {
+    padding: 2px 4px;
+  }
+
+  .stat-label {
+    font-size: 0.5rem;
+  }
+
+  .stat-value {
+    font-size: 0.95rem;
+  }
+
+  .tetris-playfield-container {
+    flex: 1 1 auto;
+    margin: 0;
+  }
+
+  .board-wrapper {
+    --board-cell-size: clamp(12px, calc((100dvh - 24px) / 20), 20px);
+    padding: 1px;
+    border-width: 2px;
+  }
+
+  .bottom-trays-container {
+    display: flex;
+    flex-direction: column;
+    width: 75px;
+    margin: 0;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .tray-slot {
+    min-height: 42px;
+    padding: 2px;
+  }
+
+  .mini-grid {
+    grid-template-columns: repeat(4, 5.5px);
+    grid-template-rows: repeat(4, 5.5px);
+    gap: 1px;
+    width: 25px;
+    height: 25px;
+  }
+
+  .mini-grid.mini-sub {
+    display: none;
+  }
+
+  .mobile-controls-panel {
+    display: flex;
+    flex-direction: column;
+    width: 75px;
+    margin: 0;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .ctrl-group {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .ctrl-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .game-bottom {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   7. HOME SCREEN MOBILE & SHORT-VIEWPORT REFINEMENTS
+   -------------------------------------------------------------------------- */
+
+/* Keep header crisp & aligned on all mobile widths */
+@media (max-width: 480px) {
+  #home-screen {
+    padding: 12px 14px max(18px, calc(14px + env(safe-area-inset-bottom, 0px)));
+    gap: 10px;
+  }
+
+  .home-top {
+    gap: 6px;
+  }
+
+  .home-top-right {
+    gap: 5px;
+  }
+
+  .home-top .btn-icon,
+  .btn-profile-pill,
+  .btn-auth-header {
+    height: 36px;
+    min-height: 36px;
+  }
+
+  .home-top .btn-icon {
+    width: 36px;
+    min-width: 36px;
+  }
+
+  .username-pill {
+    max-width: 72px;
+    font-size: 0.78rem;
+  }
+
+  .btn-auth-header {
+    padding: 0 9px;
+    font-size: 0.75rem;
+  }
+
+  .home-center {
+    gap: 10px;
+  }
+
+  .logo-badge {
+    padding: 4px 12px;
+    font-size: 0.72rem;
+  }
+
+  .game-title {
+    font-size: clamp(1.9rem, 7vw, 2.35rem);
+    line-height: 1.02;
+  }
+
+  .home-blocks-showcase {
+    transform: scale(0.84);
+    height: 106px;
+    margin: 0;
+  }
+
+  .home-best-pill {
+    padding: 7px 16px;
+  }
+
+  .home-actions {
+    gap: 8px;
+  }
+
+  .home-play-btn {
+    height: 50px;
+    font-size: 1.15rem;
+  }
+}
+
+/* Very narrow phones (320px width, e.g. iPhone SE 1st Gen) */
+@media (max-width: 355px) {
+  #home-screen {
+    padding: 10px 10px max(16px, calc(12px + env(safe-area-inset-bottom, 0px)));
+  }
+
+  .btn-profile-pill {
+    padding: 3px 7px 3px 3px;
+    gap: 4px;
+  }
+
+  .avatar-container {
+    width: 24px;
+    height: 24px;
+  }
+
+  .username-pill {
+    max-width: 52px;
+    font-size: 0.72rem;
+  }
+
+  .btn-auth-header {
+    padding: 0 8px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+
+  .home-top .btn-icon {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+
+  .btn-profile-pill,
+  .btn-auth-header {
+    height: 34px;
+    min-height: 34px;
+  }
+}
+
+/* Shorter mobile viewports (e.g. 360x640, 375x667, 320x568) */
+@media (max-height: 700px) and (max-width: 599px) {
+  #home-screen {
+    padding: 10px 14px max(14px, calc(10px + env(safe-area-inset-bottom, 0px)));
+    gap: 6px;
+  }
+
+  .home-center {
+    gap: 7px;
+  }
+
+  .logo-badge {
+    padding: 3px 10px;
+    font-size: 0.68rem;
+  }
+
+  .game-title {
+    font-size: clamp(1.65rem, 6vw, 2.05rem);
+    line-height: 1.0;
+  }
+
+  .home-blocks-showcase {
+    transform: scale(0.68);
+    transform-origin: center center;
+    height: 82px;
+    margin: 2px 0;
+  }
+
+  .daily-preview-card {
+    padding: 8px 12px;
+  }
+
+  .home-best-pill {
+    padding: 6px 14px;
+  }
+
+  .home-best-val {
+    font-size: 1.1rem;
+  }
+
+  .home-actions {
+    gap: 7px;
+  }
+
+  .home-play-btn {
+    height: 46px;
+    font-size: 1.08rem;
+  }
+
+  .btn-modes-hub {
+    padding: 10px 16px;
+    font-size: 0.9rem;
+  }
+
+  .home-sub-actions .btn-secondary {
+    padding: 9px 10px;
+    font-size: 0.84rem;
+  }
+}
+
+/* Mobile landscape home screen (scroll naturally without clipping) */
+@media (max-height: 540px) and (orientation: landscape) {
+  #home-screen {
+    padding: 10px 20px 18px;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+
+  .home-center {
+    gap: 8px;
+    margin: 0;
+  }
+
+  .home-blocks-showcase {
+    transform: scale(0.72);
+    height: 84px;
+    margin: 0;
   }
 }

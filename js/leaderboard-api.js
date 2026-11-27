@@ -43,6 +43,8 @@ class LeaderboardService {
     this.status = this.apiBaseUrl ? LEADERBOARD_STATUS.ONLINE : LEADERBOARD_STATUS.OFFLINE;
     this.cache = new Map();
     this.lastSubmissionTime = 0;
+    this.batchCooldownUntil = 0;
+    this._isSyncing = false;
     this.offlineQueueKey = 'bpb_offline_score_queue';
 
     // Auto-sync offline queue when internet connection is restored
@@ -209,11 +211,15 @@ class LeaderboardService {
             success: true,
             global: true,
             rank: data.rank,
-            isNewRecord: data.isNewRecord
+            isNewRecord: data.isNewRecord,
+            alreadyRecorded: Boolean(data.alreadyRecorded)
           };
         } else {
           const errData = await res.json().catch(() => ({}));
-          console.warn('[Leaderboard] Backend submission error:', errData);
+          console.warn('[Leaderboard] Backend submission error:', res.status, errData);
+          if (res.status === 429 || res.status >= 500) {
+            this.enqueueOfflineScore(payload);
+          }
         }
       } catch (err) {
         console.warn('[Leaderboard] Network error. Adding score to offline sync queue.', err.message);
@@ -249,13 +255,143 @@ class LeaderboardService {
   }
 
   /**
-   * Synchronizes queued offline scores when network connectivity returns
+   * Sends a single batch request with automatic 401 token refresh
+   */
+  async _postBatch(batch, token) {
+    const endpoint = this._getEndpoint('submit-score');
+    let currentToken = token;
+    const makeHeaders = (tok) => {
+      const headers = { 'Content-Type': 'application/json' };
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      return headers;
+    };
+
+    let res = await fetch(endpoint, {
+      method: 'POST',
+      headers: makeHeaders(currentToken),
+      body: JSON.stringify({ batch })
+    });
+
+    if (res.status === 401) {
+      currentToken = await Auth.getIdToken(true);
+      if (currentToken) {
+        res = await fetch(endpoint, {
+          method: 'POST',
+          headers: makeHeaders(currentToken),
+          body: JSON.stringify({ batch })
+        });
+      }
+    }
+
+    return { res, token: currentToken };
+  }
+
+  /**
+   * Processes a 200 batchResults response, returning items that must be retained for retry.
+   * If batchResults is missing or malformed, retains the entire chunk safely.
+   */
+  _partitionBatchResults(chunk, batchResults) {
+    if (!Array.isArray(batchResults)) {
+      return [...chunk];
+    }
+
+    const resultById = new Map();
+    for (const r of batchResults) {
+      if (r && typeof r.gameSessionId === 'string') {
+        resultById.set(r.gameSessionId, r);
+      }
+    }
+
+    const retain = [];
+    for (const item of chunk) {
+      const r = resultById.get(item.gameSessionId);
+      // Missing result or transient server error (>= 500) -> keep for retry
+      if (!r || Number(r.status) >= 500) {
+        retain.push(item);
+      }
+      // status === 200 (success or alreadyRecorded) and per-item status === 400 (poison-pill) are removed
+    }
+    return retain;
+  }
+
+  /**
+   * Split-retry recovery when a multi-item batch is rejected with envelope HTTP 400.
+   * Never discards unprocessed items on an envelope-level HTTP 400.
+   * Stops immediately on 429 cooldown or 5xx/network error to preserve remaining items.
+   */
+  async retryBatchWithSplit(chunk, token) {
+    if (!Array.isArray(chunk) || chunk.length === 0) {
+      return { retain: [], cooldownHit: false, token };
+    }
+
+    // For a 1-item chunk, do not discard on envelope 400 (item was not processed);
+    // only a 200 response with per-item batchResults[0].status === 400 can evict a poison pill.
+    if (chunk.length === 1) {
+      try {
+        const { res, token: nextToken } = await this._postBatch(chunk, token);
+        token = nextToken;
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          return { retain: this._partitionBatchResults(chunk, data?.batchResults), cooldownHit: false, token };
+        }
+        if (res.status === 429) {
+          this.batchCooldownUntil = Date.now() + 60000;
+          return { retain: chunk, cooldownHit: true, token };
+        }
+        return { retain: chunk, cooldownHit: false, token };
+      } catch {
+        return { retain: chunk, cooldownHit: false, token };
+      }
+    }
+
+    const mid = Math.ceil(chunk.length / 2);
+    const halves = [chunk.slice(0, mid), chunk.slice(mid)];
+    const retainAll = [];
+    let cooldownHit = false;
+
+    for (let i = 0; i < halves.length; i++) {
+      const sub = halves[i];
+      if (cooldownHit) {
+        retainAll.push(...sub);
+        continue;
+      }
+
+      try {
+        const { res, token: nextToken } = await this._postBatch(sub, token);
+        token = nextToken;
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          retainAll.push(...this._partitionBatchResults(sub, data?.batchResults));
+        } else if (res.status === 429) {
+          this.batchCooldownUntil = Date.now() + 60000;
+          cooldownHit = true;
+          retainAll.push(...sub);
+        } else if (res.status === 400) {
+          const subRes = await this.retryBatchWithSplit(sub, token);
+          token = subRes.token;
+          cooldownHit = subRes.cooldownHit;
+          retainAll.push(...subRes.retain);
+        } else {
+          retainAll.push(...sub);
+        }
+      } catch {
+        retainAll.push(...sub);
+      }
+    }
+
+    return { retain: retainAll, cooldownHit, token };
+  }
+
+  /**
+   * Synchronizes queued offline scores in batches when network connectivity returns
    */
   async syncOfflineQueue() {
-    if (!this.apiBaseUrl) return;
+    if (!this.apiBaseUrl || this._isSyncing) return;
+    if (Date.now() < this.batchCooldownUntil) return;
     const user = Auth.getCurrentUser();
-    if (user.isGuest) return;
+    if (!user || user.isGuest) return;
 
+    this._isSyncing = true;
     try {
       if (typeof localStorage === 'undefined') return;
       const raw = localStorage.getItem(this.offlineQueueKey);
@@ -263,26 +399,41 @@ class LeaderboardService {
       const queue = JSON.parse(raw);
       if (!Array.isArray(queue) || queue.length === 0) return;
 
-      console.log(`[Leaderboard] Syncing ${queue.length} offline scores...`);
+      console.log(`[Leaderboard] Syncing ${queue.length} offline scores in batch mode...`);
+      let token = await Auth.getIdToken(false);
       const remaining = [];
+      let cooldownHit = false;
 
-      for (const item of queue) {
+      for (let i = 0; i < queue.length; i += 20) {
+        const chunk = queue.slice(i, i + 20);
+        if (cooldownHit) {
+          remaining.push(...chunk);
+          continue;
+        }
+
         try {
-          const token = await Auth.getIdToken(false);
-          const endpoint = this._getEndpoint('submit-score');
-          const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify(item)
-          });
-          if (!res.ok && res.status !== 409) {
-            remaining.push(item);
+          const { res, token: nextToken } = await this._postBatch(chunk, token);
+          token = nextToken;
+
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            remaining.push(...this._partitionBatchResults(chunk, data.batchResults));
+            this.cache.clear();
+          } else if (res.status === 429) {
+            this.batchCooldownUntil = Date.now() + 60000;
+            cooldownHit = true;
+            remaining.push(...chunk);
+          } else if (res.status === 400) {
+            const splitRes = await this.retryBatchWithSplit(chunk, token);
+            token = splitRes.token;
+            cooldownHit = splitRes.cooldownHit;
+            remaining.push(...splitRes.retain);
+          } else {
+            // 401, 500, 502, etc. -> retain entire chunk
+            remaining.push(...chunk);
           }
-        } catch (e) {
-          remaining.push(item);
+        } catch {
+          remaining.push(...chunk);
         }
       }
 
@@ -294,6 +445,8 @@ class LeaderboardService {
       }
     } catch (e) {
       console.warn('[Leaderboard] Offline queue sync error:', e);
+    } finally {
+      this._isSyncing = false;
     }
   }
 
