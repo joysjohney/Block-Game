@@ -2,11 +2,14 @@
  * Block Puzzle Blast - Production Service Worker for Offline Gameplay Resilience
  */
 
-const CACHE_NAME = 'bpb-v1.1.0';
+const CACHE_NAME = 'bpb-v1.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './apple-touch-icon.png',
+  './android-chrome-192x192.png',
+  './android-chrome-512x512.png',
   './css/style.css',
   './css/game.css',
   './css/animations.css',
